@@ -1,0 +1,1879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Social Media Analytics | The Chicago Public Education Fund</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --maroon:#7E162D;--burgundy:#471c21;--gold:#DAC99B;--gold-light:#f5edd8;
+  --dark:#404041;--mid:#6b6b6c;--light:#f7f5f2;
+  --white:#ffffff;--border:rgba(64,64,65,0.13);
+  --radius:10px;--shadow:0 1px 4px rgba(0,0,0,0.07),0 1px 2px rgba(0,0,0,0.04);
+}
+body{font-family:Calibri,"Segoe UI",Arial,sans-serif;background:var(--light);color:var(--dark);font-size:15px;line-height:1.5}
+header{background:var(--maroon);color:var(--white);padding:1.4rem 2rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem}
+header h1{font-family:Georgia,serif;font-size:22px;font-weight:normal}
+header p{font-size:13px;opacity:.75;margin-top:2px}
+.hbadge{background:rgba(255,255,255,.15);padding:5px 14px;border-radius:20px;font-size:13px;white-space:nowrap}
+main{max-width:1160px;margin:0 auto;padding:1.75rem 2rem 3rem;display:flex;flex-direction:column;gap:1.5rem}
+.panel{background:var(--white);border-radius:var(--radius);border:1px solid var(--border);padding:1.25rem 1.5rem;box-shadow:var(--shadow)}
+/* Controls */
+.controls{padding:1.1rem 1.4rem;display:flex;flex-direction:column;gap:.85rem}
+.crow{display:flex;align-items:center;flex-wrap:wrap;gap:1.1rem}
+.clabel{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mid);white-space:nowrap;min-width:60px}
+.seg{display:flex;background:var(--light);border-radius:7px;border:1px solid var(--border);padding:2px;gap:2px}
+.seg button{padding:5px 12px;border:none;background:transparent;border-radius:5px;font-size:13px;font-family:inherit;color:var(--mid);cursor:pointer;transition:all .12s;white-space:nowrap}
+.seg button.active{background:var(--maroon);color:var(--white);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.seg button:hover:not(.active){background:rgba(255,255,255,.65);color:var(--dark)}
+.plat-wrap{display:flex;gap:6px;flex-wrap:wrap}
+.platbtn{padding:5px 13px;border:2px solid var(--border);border-radius:7px;font-size:13px;font-family:inherit;cursor:pointer;transition:all .12s;font-weight:600;background:transparent;color:var(--mid)}
+.cdiv{width:1px;height:26px;background:var(--border);flex-shrink:0}
+.yr-wrap{display:flex;gap:6px;flex-wrap:wrap}
+.yrbtn{padding:5px 13px;border:2px solid var(--border);border-radius:7px;font-size:13px;font-family:inherit;cursor:pointer;transition:all .12s;font-weight:600;background:transparent;color:var(--mid)}
+/* Cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:1rem}
+.card{background:var(--white);border-radius:var(--radius);border:1px solid var(--border);padding:1.1rem 1.2rem;box-shadow:var(--shadow);border-left:4px solid}
+.card-yr{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.2rem}
+.card-val{font-size:28px;font-family:Georgia,serif;font-weight:normal;line-height:1.1;margin:.2rem 0}
+.card-lbl{font-size:11px;color:var(--mid)}
+.card-chg{font-size:12px;margin-top:.4rem;font-weight:600}
+.card-chg.up{color:#1a8c65}.card-chg.dn{color:#b53a2a}
+/* Chart */
+.chart-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.9rem;flex-wrap:wrap;gap:.5rem}
+.chart-title{font-family:Georgia,serif;font-size:16px;color:var(--maroon)}
+.legend{display:flex;gap:.9rem;flex-wrap:wrap;align-items:center}
+.litem{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--mid)}
+.ldot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.chart-wrap{position:relative;width:100%;height:320px}
+/* Note */
+.note{font-size:12px;color:var(--mid);background:var(--gold-light);border-left:3px solid var(--gold);padding:.6rem 1rem;border-radius:0 var(--radius) var(--radius) 0}
+/* Section headers */
+.sec-title{font-family:Georgia,serif;font-size:18px;color:var(--maroon);margin-bottom:.2rem}
+.sec-desc{font-size:13px;color:var(--mid);margin-bottom:1.1rem;line-height:1.4}
+/* Period Totals */
+.pt-controls{display:flex;gap:.75rem;align-items:center;flex-wrap:wrap;margin-bottom:1.1rem}
+select{padding:6px 10px;border:1px solid var(--border);border-radius:7px;font-size:13px;font-family:inherit;color:var(--dark);background:var(--white);cursor:pointer}
+select:focus{outline:none;border-color:var(--maroon);box-shadow:0 0 0 2px rgba(126,22,45,.1)}
+.pt-grid{overflow-x:auto;border:1px solid var(--border);border-radius:8px}
+.pt-table{width:100%;border-collapse:collapse;font-size:13px}
+.pt-table th{text-align:left;padding:8px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mid);border-bottom:2px solid var(--border);background:var(--light);white-space:nowrap}
+.pt-table th:not(:first-child){text-align:right}
+.pt-table td{padding:10px 14px;border-bottom:1px solid var(--border)}
+.pt-table td:not(:first-child){text-align:right;font-variant-numeric:tabular-nums;font-weight:500}
+.pt-table tr:last-child td{border-bottom:none}
+.pt-table tr:hover td{background:rgba(218,201,155,.18)}
+.metric-lbl{display:flex;align-items:center;gap:8px}
+.metric-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+.null-val{color:#bbb;font-style:italic;font-weight:400}
+/* Snapshot builder */
+.snap-rows{display:flex;flex-direction:column;gap:.6rem;margin-bottom:.85rem}
+.snap-row{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;background:var(--light);border-radius:8px;padding:.55rem .9rem;border:1px solid var(--border)}
+.snap-pill{display:inline-flex;align-items:center;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:700;color:white;flex-shrink:0}
+.snap-sels{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;flex:1}
+.btn{padding:6px 16px;border:none;border-radius:7px;font-size:13px;font-family:inherit;cursor:pointer;transition:all .12s;font-weight:500}
+.btn-p{background:var(--maroon);color:var(--white)}.btn-p:hover{background:var(--burgundy)}.btn-p:disabled{opacity:.4;cursor:not-allowed}
+.btn-g{background:transparent;border:1px solid var(--border);color:var(--mid)}.btn-g:hover{border-color:var(--maroon);color:var(--maroon)}
+.btn-rm{background:transparent;border:none;color:var(--mid);font-size:18px;cursor:pointer;padding:1px 6px;border-radius:5px;line-height:1;transition:all .1s;flex-shrink:0}
+.btn-rm:hover{background:#fee2e2;color:#b53a2a}
+.add-row{display:flex;gap:.75rem;align-items:center}
+.snap-tbl-wrap{margin-top:1.1rem;overflow-x:auto;border:1px solid var(--border);border-radius:8px}
+.snap-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.snap-tbl thead tr{background:var(--light)}
+.snap-tbl th{text-align:left;padding:9px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mid);border-bottom:2px solid var(--border);white-space:nowrap}
+.snap-tbl th:not(:first-child){text-align:right}
+.snap-tbl td{padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:middle}
+.snap-tbl td:not(:first-child){text-align:right;font-variant-numeric:tabular-nums;font-weight:500}
+.snap-tbl tr:last-child td{border-bottom:none}
+.snap-tbl tbody tr:hover td{background:rgba(218,201,155,.18)}
+.snap-info{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.snap-lbl{font-size:13px;font-weight:600;color:var(--dark)}
+.empty-state{text-align:center;color:var(--mid);font-size:13px;font-style:italic;padding:2rem 1rem;background:var(--light);border-radius:8px;border:1px dashed var(--border);margin-top:1rem}
+/* Impression type toggle */
+.imp-toggle-wrap{display:flex;align-items:center;gap:.75rem;margin-bottom:.85rem;flex-wrap:wrap}
+.imp-toggle-wrap .clabel{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mid);white-space:nowrap}
+.imptbtn{padding:5px 13px;border:2px solid var(--border);border-radius:7px;font-size:13px;font-family:inherit;cursor:pointer;transition:all .12s;font-weight:600;background:transparent;color:var(--mid)}
+.imptbtn:disabled{opacity:.35;cursor:not-allowed}
+.imp-toggle-note{font-size:11px;color:var(--mid);font-style:italic}
+/* Snapshot granularity selector */
+.snap-gran-wrap{display:flex;align-items:center;gap:.75rem;margin-bottom:1rem;flex-wrap:wrap}
+.snap-gran-wrap .clabel{min-width:auto}
+/* Snapshot metric badge */
+.snap-metric-badge{
+  display:inline-block;
+  padding:1px 9px;
+  border-radius:20px;
+  font-size:12px;
+  font-weight:700;
+  letter-spacing:.04em;
+  background:var(--maroon);
+  color:var(--white);
+  vertical-align:middle;
+  margin:0 1px;
+}
+footer p{margin-top:3px}
+.view{display:flex;flex-direction:column;gap:1.5rem}
+.cmp-block{margin-top:1.4rem;padding-top:1.1rem;border-top:1px solid var(--border)}
+.cmp-hdr{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.6rem;margin-bottom:.8rem}
+.cmp-controls{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.cmp-controls .btn{padding:5px 10px;font-size:12px}
+.cmp-presets{display:inline-flex;gap:.4rem;margin-left:.3rem}
+.cmp-cov{display:inline-block;margin-left:6px;padding:0 6px;border-radius:9px;font-size:10px;font-weight:700;background:rgba(218,201,155,.45);color:#6b5414;vertical-align:middle}
+.cmp-na{color:#aaa;font-style:italic;font-weight:400}
+.cmp-up{color:#1a8c65}.cmp-dn{color:#b53a2a}
+.cmp-fund td{background:rgba(126,22,45,.07);font-weight:700}
+.cmp-foot{font-size:12px;color:var(--mid);margin-top:.6rem;line-height:1.5}
+.view-tabs{display:flex;background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:5px;gap:4px;box-shadow:var(--shadow)}
+.vtab{flex:1;padding:9px 16px;border:none;border-radius:7px;background:transparent;color:var(--mid);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .15s}
+.vtab:hover:not(.active){background:var(--light);color:var(--dark)}
+.vtab.active{background:var(--maroon);color:var(--white);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.vtab.active.vtab-x{background:#C0392B}
+.vtab-tag{font-size:11px;font-weight:600;padding:1px 8px;border-radius:10px;background:rgba(64,64,65,.08);color:var(--mid)}
+.vtab.active .vtab-tag{background:rgba(255,255,255,.2);color:var(--white)}
+.sunset-banner{background:var(--white);border:1px solid var(--border);border-left:4px solid #C0392B;border-radius:0 var(--radius) var(--radius) 0;padding:1rem 1.25rem;box-shadow:var(--shadow);font-size:14px;line-height:1.55;color:var(--dark)}
+.sunset-banner h2{font-family:Georgia,serif;font-weight:normal;font-size:18px;color:#C0392B;margin-bottom:.3rem}
+.sunset-banner p+p{margin-top:.4rem}
+.sunset-banner .sb-meta{font-size:12px;color:var(--mid)}
+@media(max-width:640px){main{padding:1rem} .seg button{padding:5px 8px;font-size:12px} .yrbtn{padding:4px 10px;font-size:12px} .chart-wrap{height:240px}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Social Media Analytics</h1><p id="headerSubtitle">The Chicago Public Education Fund &mdash; 2022 through 2026</p></div>
+  <div style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap">
+    <a href="influencer.html" style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.15);padding:5px 14px;border-radius:20px;font-size:13px;color:white;text-decoration:none;white-space:nowrap;transition:background .15s" onmouseover="this.style.background='rgba(255,255,255,.25)'" onmouseout="this.style.background='rgba(255,255,255,.15)'">
+      <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+      Heather's Posts
+    </a>
+    <div class="hbadge">Facebook &middot; LinkedIn</div>
+  </div>
+</header>
+<main>
+
+<!-- View tabs -->
+<div class="view-tabs" role="tablist">
+  <button class="vtab active" data-view="main" role="tab">Facebook &amp; LinkedIn</button>
+  <button class="vtab vtab-x" data-view="xarchive" role="tab">X Archive <span class="vtab-tag">Sunset Q3 2026</span></button>
+</div>
+
+<div class="view" id="view-main">
+<!-- Data-check banner: filled from DASHBOARD_DATA.meta.dataWarnings (see build.js "Data checks") -->
+<div class="note" id="dataWarnBanner" style="display:none;border-left-color:#C0392B;background:#FBEAEA"></div>
+
+<!-- Controls -->
+<div class="panel controls">
+  <div class="crow">
+    <span class="clabel">Metric</span>
+    <div class="seg" id="metricSeg">
+      <button class="active" data-m="imp">Impressions</button>
+      <button data-m="eng">Engagements</button>
+      <button data-m="rate">Eng. Rate</button>
+      <button data-m="clk">Clicks</button>
+      <button data-m="aud">Audience</button>
+    </div>
+    <div class="cdiv"></div>
+    <span class="clabel">Granularity</span>
+    <div class="seg" id="granSeg">
+      <button data-g="weekly">Weekly</button>
+      <button class="active" data-g="monthly">Monthly</button>
+      <button data-g="quarterly">Quarterly</button>
+      <button data-g="annual">Annual</button>
+    </div>
+    <div class="cdiv"></div>
+    <span class="clabel">View</span>
+    <div class="seg" id="viewSeg">
+      <button class="active" data-v="timeline">Timeline</button>
+      <button data-v="byperiod">By Period</button>
+      <button data-v="platforms">Compare Platforms</button>
+    </div>
+  </div>
+  <div class="crow">
+    <span class="clabel">Years</span>
+    <div class="yr-wrap" id="yrToggles"></div>
+    <div class="cdiv"></div>
+    <span class="clabel">Platform</span>
+    <div class="plat-wrap" id="platWrap">
+      <button class="platbtn active" data-p="all">All</button>
+      <button class="platbtn" data-p="fb">Facebook</button>
+      <button class="platbtn" data-p="li">LinkedIn</button>
+    </div>
+  </div>
+</div>
+
+<!-- KPI Cards -->
+<div id="cardArea"></div>
+
+<!-- Engagement definition (Dec 2026) -->
+<div class="note">&#9432; <strong>Engagements</strong> = reactions + comments + shares (reposts), the same basis as Heather&rsquo;s LinkedIn page and the competitor panel. Engagement rate = engagements &divide; impressions. <strong>Clicks</strong> are shown separately and are not included in engagements: on Facebook they are mostly photo opens and &ldquo;see more&rdquo; expansions, and on LinkedIn they count any click on a post, the page name or the logo, not only link clicks. Click data is not available for Heather&rsquo;s personal profile. Figures before December 2026 (decks, one-pagers) used Sprout&rsquo;s click-inclusive Engagements and will not match.</div>
+
+<!-- Note -->
+<div class="note">&#9432; Facebook impressions in July&ndash;October 2024 were predominantly paid (98%+ of views). Use the <strong>Compare Platforms</strong> view to see Facebook and LinkedIn on one trendline &mdash; Facebook defaults to organic impressions there so the comparison stays like-for-like. For The Fund&rsquo;s own paid vs. organic detail, select <strong>Facebook</strong> platform and <strong>Impressions</strong> metric to use the Organic / Paid / Total toggle. Organic is total impressions minus paid views from Sprout&rsquo;s Facebook Pages report.</div>
+
+<!-- Chart -->
+<div class="panel">
+  <div id="impToggleArea"></div>
+  <div class="chart-hdr">
+    <div class="chart-title" id="chartTitle">Impressions over time</div>
+    <div class="legend" id="chartLegend"></div>
+  </div>
+  <div id="chartCaveat" style="display:none;font-size:12px;color:#8a6d1f;background:rgba(218,201,155,.22);border:1px solid rgba(218,201,155,.6);border-radius:6px;padding:7px 12px;margin-bottom:.8rem;line-height:1.45"></div>
+  <div class="chart-wrap"><canvas id="mainChart"></canvas></div>
+</div>
+
+<!-- Competitive Landscape -->
+<div class="panel" id="compPanel" style="display:none">
+  <div class="sec-title">Competitive Landscape</div>
+  <div class="sec-desc">The Fund vs. tracked Chicago-education peers. Facebook uses Sprout competitor data on a <strong>public engagements</strong> basis (reactions + comments + shares); LinkedIn uses LinkedIn&rsquo;s native Competitors export (reactions + comments). The Fund&rsquo;s line always uses the same basis as its peers on that platform. Impressions are not available for peers. <span id="compLastDate"></span></div>
+  <div class="crow" style="margin-bottom:.6rem">
+    <span class="clabel">Platform</span>
+    <div class="seg" id="compPlatSeg">
+      <button class="active" data-cp="fb">Facebook</button>
+      <button data-cp="li">LinkedIn</button>
+    </div>
+    <div class="cdiv"></div>
+    <span class="clabel">Metric</span>
+    <div class="seg" id="compMetricSeg">
+      <button class="active" data-cm="eng">Engagements</button>
+      <button data-cm="aud">Followers</button>
+      <button data-cm="posts">Posts</button>
+      <button data-cm="newFollowers" id="compNewFBtn" style="display:none">Follower growth</button>
+    </div>
+    <div class="cdiv"></div>
+    <span class="clabel">Window</span>
+    <div class="seg" id="compWinSeg">
+      <button class="active" data-cw="quarterly">Quarterly</button>
+      <button data-cw="monthly">Monthly</button>
+    </div>
+  </div>
+  <div class="crow" style="margin-bottom:.7rem">
+    <span class="clabel">Peer set</span>
+    <div class="seg" id="compSetSeg"></div>
+    <div class="cdiv" id="compBasisDiv"></div>
+    <span class="clabel" id="compBasisLbl">Basis</span>
+    <div class="seg" id="compBasisSeg">
+      <button class="active" data-cb="total">Total</button>
+      <button data-cb="perMonth">Per month</button>
+      <button data-cb="perPost" id="compPerPostBtn">Per post</button>
+    </div>
+  </div>
+  <div id="compCaveat" style="display:none;font-size:12px;color:#8a6d1f;background:rgba(218,201,155,.22);border:1px solid rgba(218,201,155,.6);border-radius:6px;padding:7px 12px;margin-bottom:.8rem;line-height:1.5"></div>
+  <div class="chart-hdr">
+    <div class="chart-title" id="compTitle"></div>
+    <div class="legend" id="compLegend"></div>
+  </div>
+  <div class="chart-wrap" id="compChartWrap"><canvas id="compChart"></canvas></div>
+  <div id="compPlaceholder" style="display:none;padding:2.2rem 1.5rem;text-align:center;color:#8a6d1f;background:rgba(218,201,155,.18);border:1px dashed rgba(139,105,20,.4);border-radius:8px;font-size:14px;line-height:1.6">
+    <strong id="compPlaceholderTitle"></strong><br>
+    <span id="compPlaceholderBody"></span>
+  </div>
+
+  <div class="cmp-block" id="cmpBlock">
+    <div class="cmp-hdr">
+      <div class="chart-title">Compare periods</div>
+      <div class="cmp-controls">
+        <select id="cmpA" aria-label="Period A"></select>
+        <button class="btn btn-g" id="cmpSwap" title="Swap periods">&#8646;</button>
+        <select id="cmpB" aria-label="Period B"></select>
+        <span class="cmp-presets">
+          <button class="btn btn-g" data-preset="prior">vs prior period</button>
+          <button class="btn btn-g" data-preset="yoy">vs same period last year</button>
+        </span>
+      </div>
+    </div>
+    <div class="pt-grid"><table class="pt-table" id="cmpTable"></table></div>
+    <div class="cmp-foot" id="cmpFoot"></div>
+  </div>
+</div>
+
+<!-- Period Totals -->
+<div class="panel">
+  <div class="sec-title">Period Totals — The Fund’s Accounts</div>
+  <div class="sec-desc">The Fund’s own LinkedIn and Facebook performance (Sprout profile data — no competitor figures). X history is on the X Archive tab. Select any week, month, quarter, or year to see a full breakdown of all metrics across every platform.</div>
+  <div class="pt-controls">
+    <select id="ptGran" onchange="ptGranChange()">
+      <option value="weekly">Week</option>
+      <option value="monthly" selected>Month</option>
+      <option value="quarterly">Quarter</option>
+      <option value="annual">Year</option>
+    </select>
+    <select id="ptPeriod" onchange="renderPeriodTable()"></select>
+  </div>
+  <div id="ptArea"></div>
+</div>
+
+<!-- Snapshot Comparison -->
+<div class="panel">
+  <div class="sec-title">Snapshot Comparison — The Fund’s Accounts</div>
+  <div class="sec-desc">The Fund’s own performance across periods (no competitor figures). Compare any combination of periods side by side across all platforms for <span id="snapMetricBadge" class="snap-metric-badge">Impressions</span>.</div>
+  <div class="snap-gran-wrap">
+    <span class="clabel">Granularity</span>
+    <div class="seg" id="snapGranSeg">
+      <button data-sg="weekly">Week</button>
+      <button class="active" data-sg="monthly">Month</button>
+      <button data-sg="quarterly">Quarter</button>
+      <button data-sg="annual">Year</button>
+    </div>
+  </div>
+  <div class="snap-rows" id="snapRows"></div>
+  <div class="add-row">
+    <button class="btn btn-p" id="addBtn" onclick="addSnap()">+ Add Snapshot</button>
+    <button class="btn btn-g" onclick="clearSnaps()">Clear all</button>
+  </div>
+  <div id="snapArea"></div>
+</div>
+
+</div><!-- /view-main -->
+
+<!-- ══ X ARCHIVE (sunset Q3 2026) ══ -->
+<div class="view" id="view-xarchive" style="display:none">
+
+<div class="sunset-banner">
+  <h2>X was officially sunset in Q3 2026</h2>
+  <p>The Fund no longer posts to X. This tab preserves The Fund&rsquo;s historical X performance for reference. X is excluded from every figure on the Facebook &amp; LinkedIn tab, including All Platforms totals.</p>
+  <p class="sb-meta" id="xaMeta"></p>
+  <p class="sb-meta">Heather&rsquo;s personal X history is archived on her page: <a href="influencer.html#x-archive" style="color:var(--maroon);font-weight:600">Heather&rsquo;s X Archive</a></p>
+</div>
+
+<div class="panel controls">
+  <div class="crow">
+    <span class="clabel">Metric</span>
+    <div class="seg" id="xaMetricSeg">
+      <button class="active" data-m="imp">Impressions</button>
+      <button data-m="eng">Engagements</button>
+      <button data-m="rate">Eng. Rate</button>
+      <button data-m="clk">Clicks</button>
+      <button data-m="aud">Audience</button>
+    </div>
+    <div class="cdiv"></div>
+    <span class="clabel">Granularity</span>
+    <div class="seg" id="xaGranSeg">
+      <button class="active" data-g="monthly">Monthly</button>
+      <button data-g="quarterly">Quarterly</button>
+      <button data-g="annual">Annual</button>
+    </div>
+  </div>
+</div>
+
+<div id="xaCards"></div>
+
+<div class="panel">
+  <div class="chart-hdr">
+    <div class="chart-title" id="xaChartTitle"></div>
+    <div class="legend"><span class="litem"><span class="ldot" style="background:#C0392B"></span>X (The Fund)</span></div>
+  </div>
+  <div class="chart-wrap"><canvas id="xaChart"></canvas></div>
+</div>
+
+<div class="panel">
+  <div class="sec-title">Annual Summary — The Fund on X</div>
+  <div class="sec-desc">Annual totals for each year The Fund was active on X (Sprout profile data). Partial years are labeled with their months; the final year ends at the sunset.</div>
+  <div id="xaTable"></div>
+</div>
+
+<div class="panel" id="xaCompPanel" style="display:none">
+  <div class="sec-title">Competitive Landscape on X (archived)</div>
+  <div class="sec-desc">The Fund vs. tracked Chicago-education peers on X, using Sprout competitor data on a <strong>public engagements</strong> basis (reactions + comments + shares) for both sides.</div>
+  <div class="crow" style="margin-bottom:.7rem">
+    <span class="clabel">Metric</span>
+    <div class="seg" id="xaCompMetricSeg">
+      <button class="active" data-cm="eng">Engagements</button>
+      <button data-cm="aud">Followers</button>
+      <button data-cm="posts">Posts</button>
+    </div>
+  </div>
+  <div id="xaCompCaveat" style="font-size:12px;color:#8a6d1f;background:rgba(218,201,155,.22);border:1px solid rgba(218,201,155,.6);border-radius:6px;padding:7px 12px;margin-bottom:.8rem;line-height:1.45"></div>
+  <div class="chart-hdr">
+    <div class="chart-title" id="xaCompTitle"></div>
+    <div class="legend" id="xaCompLegend"></div>
+  </div>
+  <div class="chart-wrap"><canvas id="xaCompChart"></canvas></div>
+</div>
+
+</div><!-- /view-xarchive -->
+
+</main>
+<footer>
+  Data sourced from Sprout Social &mdash; Facebook and LinkedIn (X archived after Q3 2026 sunset) &middot; The Chicago Public Education Fund
+  <p>Upload updated CSV exports to refresh all data. <span id="lastDateNote">Loading…</span></p>
+</footer>
+
+<script src="data.js"></script>
+<script src="competitor_data.js"></script>
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────
+const DATA = window.DASHBOARD_DATA;
+
+// ── CONSTANTS ─────────────────────────────────────────────────────────
+const MONTHS_S = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONTHS_F = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const YEARS = [2026,2025,2024,2023,2022];
+const YR_COLORS = {2026:'#9B4ECA',2025:'#7E162D',2024:'#185FA5',2023:'#1D9E75',2022:'#888780'};
+const METRIC_LABELS = {imp:'Impressions',eng:'Engagements',rate:'Eng. Rate',clk:'Clicks',aud:'Audience'};
+const METRIC_CARD  = {imp:'Total impressions',eng:'Total engagements',rate:'Avg eng. rate',clk:'Total clicks',aud:'Audience (period end)'};
+const METRIC_DOT_COLORS = {imp:'#185FA5',eng:'#7E162D',rate:'#1D9E75',clk:'#B08A2E',aud:'#888780'};
+
+// ── STATE ──────────────────────────────────────────────────────────────
+let metric   = 'imp';
+let gran     = 'monthly';
+let viewMode = 'timeline';
+let platform = 'all';
+let impType  = 'total'; // 'total' | 'organic' | 'paid' — only applies when metric=imp and platform=fb
+let fbImpMode = 'organic'; // 'organic' | 'total' — Facebook impressions basis in Compare Platforms view (organic default: excludes Jul–Oct 2024 paid views)
+let activeYears = new Set([2026,2025,2024,2023,2022]);
+let snaps = [], snapId = 0;
+let chart = null;
+
+// ── HELPERS ────────────────────────────────────────────────────────────
+function fmt(v, m) {
+  if (v == null || v === undefined) return '—';
+  if (m === 'rate') return v.toFixed(1) + '%';
+  if (v >= 1000000) return (v/1000000).toFixed(1) + 'M';
+  if (v >= 1000)    return (v/1000).toFixed(1) + 'K';
+  return Math.round(v).toLocaleString();
+}
+
+// Returns the actual data key to use for impressions given current impType + platform
+function resolvedMetric(m, plt) {
+  if (m !== 'imp') return m;
+  if (plt !== 'fb') return 'imp'; // only Facebook has organic/paid split
+  if (impType === 'organic') return 'impOrganic';
+  if (impType === 'paid')    return 'impPaid';
+  return 'imp';
+}
+
+function getVal(granKey, periodKey, plt, m) {
+  // granKey: 'weekly'|'monthly'|'quarterly'|'annual'
+  // periodKey: for weekly=index into DATA.weekly; monthly="YEAR:MON"; quarterly="YEAR:Q"; annual="YEAR"
+  const pk = plt === 'all' ? 'all' : plt;
+  const mk = resolvedMetric(m, pk);
+  if (granKey === 'weekly') {
+    const w = DATA.weekly[periodKey];
+    return w ? (w[pk]?.[mk] ?? null) : null;
+  }
+  if (granKey === 'monthly') {
+    const [y, mo] = periodKey.split(':');
+    return DATA.monthly[y]?.[mo]?.[pk]?.[mk] ?? null;
+  }
+  if (granKey === 'quarterly') {
+    const [y, q] = periodKey.split(':');
+    return DATA.quarterly[y]?.[q]?.[pk]?.[mk] ?? null;
+  }
+  // annual
+  return DATA.annual[periodKey]?.[pk]?.[mk] ?? null;
+}
+
+function annualSummary(yr, m, plt) {
+  return getVal('annual', String(yr), plt, m);
+}
+
+const PLAT_COLORS = { all: '#404041', x: '#C0392B', fb: '#1877F2', li: '#1D9E75' };
+const PLAT_TEXT   = { all: '#fff', x: '#fff', fb: '#fff', li: '#fff' };
+const PLAT_LABELS = { x: 'X', fb: 'Facebook', li: 'LinkedIn' };
+const COMPARE_PLATFORMS = ['fb', 'li']; // X sunset Q3 2026: see X Archive tab
+
+// Metric key for the Compare Platforms view: Facebook impressions default to
+// organic-only so the Jul–Oct 2024 paid campaign (~1.37M paid views) doesn't
+// distort the cross-platform comparison.
+function compareMetricKey(p, m) {
+  if (m === 'imp' && p === 'fb' && fbImpMode === 'organic') return 'impOrganic';
+  return m;
+}
+
+function renderPlatToggles() {
+  const wrap = document.getElementById('platWrap');
+  const compareOn = viewMode === 'platforms';
+  if (wrap) {
+    wrap.style.opacity = compareOn ? '0.35' : '1';
+    wrap.style.pointerEvents = compareOn ? 'none' : 'auto';
+    wrap.title = compareOn ? 'All platforms are shown side by side in Compare Platforms view' : '';
+  }
+  document.querySelectorAll('.platbtn').forEach(btn => {
+    const p  = btn.dataset.p;
+    const on = platform === p;
+    const c  = PLAT_COLORS[p];
+    btn.style.borderColor = on ? c : 'rgba(64,64,65,0.15)';
+    btn.style.background  = on ? c : 'transparent';
+    btn.style.color       = on ? PLAT_TEXT[p] : '#888';
+  });
+}
+
+// ── YEAR TOGGLES ────────────────────────────────────────────────────────
+function renderYrToggles() {
+  const wrap = document.getElementById('yrToggles');
+  wrap.innerHTML = '';
+  YEARS.forEach(yr => {
+    const on = activeYears.has(yr);
+    const c  = YR_COLORS[yr];
+    const btn = document.createElement('button');
+    btn.className = 'yrbtn';
+    btn.textContent = yr;
+    btn.style.borderColor = on ? c : 'rgba(64,64,65,0.15)';
+    btn.style.background  = on ? c : 'transparent';
+    btn.style.color       = on ? '#fff' : '#888';
+    btn.addEventListener('click', () => {
+      if (activeYears.has(yr)) { if (activeYears.size > 1) activeYears.delete(yr); }
+      else activeYears.add(yr);
+      const _note = document.getElementById('lastDateNote');
+      if (_note && window.DASHBOARD_DATA?.meta?.lastDate) {
+        _note.textContent = 'Data current through ' + window.DASHBOARD_DATA.meta.lastDate + '.';
+      }
+      renderYrToggles(); updateAll();
+    });
+    btn.addEventListener('mouseenter', () => { if (!activeYears.has(yr)) { btn.style.borderColor=c; btn.style.color=c; } else { btn.style.background='var(--burgundy)'; btn.style.borderColor='var(--burgundy)'; }});
+    btn.addEventListener('mouseleave', () => { if (!activeYears.has(yr)) { btn.style.borderColor='rgba(64,64,65,0.15)'; btn.style.color='#888'; } else { btn.style.background=c; btn.style.borderColor=c; }});
+    wrap.appendChild(btn);
+  });
+}
+
+// ── KPI CARDS ────────────────────────────────────────────────────────────
+function renderCards() {
+  const area = document.getElementById('cardArea');
+
+  if (viewMode === 'platforms') {
+    // One card per platform for the most recent active year, with YoY change
+    const yr = Math.max(...activeYears);
+    let html = '<div class="cards">';
+    COMPARE_PLATFORMS.forEach(p => {
+      const mk   = compareMetricKey(p, metric);
+      const v    = DATA.annual[yr]?.[p]?.[mk] ?? null;
+      const prev = DATA.annual[yr-1]?.[p]?.[mk] ?? null;
+      const c    = PLAT_COLORS[p];
+      let chg = '';
+      if (v != null && prev != null && prev !== 0) {
+        const pct = (v-prev)/prev*100;
+        const cls = pct >= 0 ? 'up' : 'dn';
+        chg = `<div class="card-chg ${cls}">${pct>=0?'↑':'↓'} ${pct>=0?'+':''}${pct.toFixed(1)}% vs ${yr-1}</div>`;
+      } else if (v == null) {
+        chg = '<div class="card-chg" style="color:#bbb;font-style:italic">No data yet</div>';
+      }
+      const basis = (metric==='imp' && p==='fb' && fbImpMode==='organic') ? ' — organic only' : '';
+      html += `<div class="card" style="border-left-color:${c};border-top:2px solid rgba(218,201,155,.5)">
+        <div class="card-yr" style="color:${c}">${PLAT_LABELS[p]} · ${yr}</div>
+        <div class="card-val">${v!=null?fmt(v,metric):'—'}</div>
+        <div class="card-lbl">${METRIC_CARD[metric]}${basis}</div>
+        ${chg}</div>`;
+    });
+    html += '</div>';
+    area.innerHTML = html;
+    return;
+  }
+
+  const sorted = [...activeYears].sort((a,b) => b-a);
+  let html = '<div class="cards">';
+  sorted.forEach(yr => {
+    const v    = annualSummary(yr, metric, platform);
+    const prev = annualSummary(yr-1, metric, platform);
+    const c    = YR_COLORS[yr];
+    let chg = '';
+    if (v != null && prev != null && prev !== 0) {
+      const pct = (v-prev)/prev*100;
+      const cls = pct >= 0 ? 'up' : 'dn';
+      chg = `<div class="card-chg ${cls}">${pct>=0?'↑':'↓'} ${pct>=0?'+':''}${pct.toFixed(1)}% vs ${yr-1}</div>`;
+    } else if (v == null) {
+      chg = '<div class="card-chg" style="color:#bbb;font-style:italic">No data yet</div>';
+    }
+    html += `<div class="card" style="border-left-color:${c};border-top:2px solid rgba(218,201,155,.5)">
+      <div class="card-yr" style="color:${c}">${yr}</div>
+      <div class="card-val">${v!=null?fmt(v,metric):'—'}</div>
+      <div class="card-lbl">${METRIC_CARD[metric]} (annual)</div>
+      ${chg}</div>`;
+  });
+  html += '</div>';
+  area.innerHTML = html;
+}
+
+// ── CHART ────────────────────────────────────────────────────────────────
+function getSeriesData(yr) {
+  const pk = platform === 'all' ? 'all' : platform;
+  const mk = resolvedMetric(metric, pk);
+  if (gran === 'weekly') {
+    return DATA.weekly.filter(w => w.wy === yr).map(w => ({ x: w.label, y: w[pk]?.[mk] ?? null }));
+  }
+  if (gran === 'monthly') {
+    return MONTHS_S.map((m, i) => ({ x: m, y: DATA.monthly[yr]?.[i]?.[pk]?.[mk] ?? null }));
+  }
+  if (gran === 'quarterly') {
+    return [1,2,3,4].map(q => ({ x: 'Q'+q, y: DATA.quarterly[yr]?.[q]?.[pk]?.[mk] ?? null }));
+  }
+  // annual
+  return [{ x: String(yr), y: DATA.annual[yr]?.[pk]?.[mk] ?? null }];
+}
+
+function buildChart() {
+  const sorted = [...activeYears].sort((a,b) => a-b);
+  let labels, datasets;
+
+  if (viewMode === 'platforms') {
+    buildComparePlatformsChart(sorted);
+    return;
+  }
+
+  const pk = platform === 'all' ? 'all' : platform;
+  const mk = resolvedMetric(metric, pk);
+
+  if (viewMode === 'byperiod') {
+    // X-axis = period numbers, one line per year
+    if (gran === 'weekly') {
+      labels = Array.from({length:52},(_,i)=>'W'+(i+1));
+      datasets = sorted.map(yr => ({
+        label: String(yr),
+        data: Array.from({length:52},(_,i) => {
+          const w = DATA.weekly.find(w => w.wy===yr && w.wn===i+1);
+          return w ? (w[pk]?.[mk] ?? null) : null;
+        }),
+        borderColor: YR_COLORS[yr], backgroundColor: YR_COLORS[yr]+'15',
+        borderWidth:2.5, pointRadius:2, pointHoverRadius:5, tension:.35, spanGaps:false
+      }));
+    } else if (gran === 'monthly') {
+      labels = MONTHS_S;
+      datasets = sorted.map(yr => ({
+        label: String(yr),
+        data: MONTHS_S.map((_,i) => DATA.monthly[yr]?.[i]?.[pk]?.[mk] ?? null),
+        borderColor: YR_COLORS[yr], backgroundColor: YR_COLORS[yr]+'15',
+        borderWidth:2.5, pointRadius:4, pointHoverRadius:6, tension:.35, spanGaps:false
+      }));
+    } else if (gran === 'quarterly') {
+      labels = ['Q1','Q2','Q3','Q4'];
+      datasets = sorted.map(yr => ({
+        label: String(yr),
+        data: [1,2,3,4].map(q => DATA.quarterly[yr]?.[q]?.[pk]?.[mk] ?? null),
+        borderColor: YR_COLORS[yr], backgroundColor: YR_COLORS[yr]+'15',
+        borderWidth:2.5, pointRadius:6, pointHoverRadius:8, tension:.2, spanGaps:false
+      }));
+    } else {
+      // annual by-period doesn't make sense — fall back to timeline
+      viewMode = 'timeline';
+      document.querySelectorAll('#viewSeg button').forEach(b => b.classList.toggle('active', b.dataset.v==='timeline'));
+      return buildChart();
+    }
+  } else {
+    // Timeline
+    if (gran === 'weekly') {
+      const minYr = Math.min(...sorted), maxYr = Math.max(...sorted);
+      const allWeeks = DATA.weekly.filter(w => w.wy >= minYr && w.wy <= maxYr);
+      labels = allWeeks.map(w => w.label);
+      datasets = sorted.map(yr => ({
+        label: String(yr),
+        data: allWeeks.map(w => w.wy===yr ? (w[pk]?.[mk] ?? null) : null),
+        borderColor: YR_COLORS[yr], backgroundColor: YR_COLORS[yr]+'15',
+        borderWidth:2, pointRadius:0, pointHoverRadius:4, tension:.3, spanGaps:false
+      }));
+    } else if (gran === 'monthly') {
+      const minYr = Math.min(...sorted), maxYr = Math.max(...sorted);
+      labels = [];
+      for (let y=minYr; y<=maxYr; y++) MONTHS_S.forEach(m => labels.push(m+' '+y));
+      const totalSlots = (maxYr-minYr+1)*12;
+      datasets = sorted.map(yr => {
+        const offset = (yr-minYr)*12;
+        const padded = Array(totalSlots).fill(null);
+        MONTHS_S.forEach((_,i) => { const v = DATA.monthly[yr]?.[i]?.[pk]?.[mk]; if(v!=null) padded[offset+i]=v; });
+        return {label:String(yr), data:padded, borderColor:YR_COLORS[yr], backgroundColor:YR_COLORS[yr]+'15',
+          borderWidth:2.5, pointRadius:sorted.length>3?2:3, pointHoverRadius:5, tension:.35, spanGaps:false};
+      });
+    } else if (gran === 'quarterly') {
+      const minYr = Math.min(...sorted), maxYr = Math.max(...sorted);
+      labels = [];
+      for (let y=minYr; y<=maxYr; y++) [1,2,3,4].forEach(q => labels.push('Q'+q+' '+y));
+      const totalSlots = (maxYr-minYr+1)*4;
+      datasets = sorted.map(yr => {
+        const offset = (yr-minYr)*4;
+        const padded = Array(totalSlots).fill(null);
+        [1,2,3,4].forEach((q,i) => { const v = DATA.quarterly[yr]?.[q]?.[pk]?.[mk]; if(v!=null) padded[offset+i]=v; });
+        return {label:String(yr), data:padded, borderColor:YR_COLORS[yr], backgroundColor:YR_COLORS[yr]+'18',
+          borderWidth:3, pointRadius:5, pointHoverRadius:7, tension:.2, spanGaps:false};
+      });
+    } else {
+      // Annual bar chart
+      labels = sorted.map(String);
+      datasets = [{
+        label: 'Annual',
+        data: sorted.map(yr => DATA.annual[yr]?.[pk]?.[mk] ?? null),
+        backgroundColor: sorted.map(yr => YR_COLORS[yr]+'cc'),
+        borderColor:     sorted.map(yr => YR_COLORS[yr]),
+        borderWidth: 1.5, borderRadius: 4
+      }];
+    }
+  }
+
+  const isRate = metric === 'rate';
+  const isAnnualBar = gran === 'annual' && viewMode === 'timeline';
+  const chartType = isAnnualBar ? 'bar' : 'line';
+  const titleMap = {imp:'Impressions',eng:'Engagements',rate:'Engagement Rate',clk:'Clicks',aud:'Audience'};
+  const granLabel = {weekly:'Weekly',monthly:'Monthly',quarterly:'Quarterly',annual:'Annual'};
+  const viewLabel = viewMode==='byperiod' ? 'Year-over-Year Comparison' : 'over Time';
+  const impLabel = (metric==='imp' && platform==='fb' && impType!=='total') ? ` (${impType.charAt(0).toUpperCase()+impType.slice(1)} only)` : '';
+  document.getElementById('chartTitle').textContent = `${titleMap[metric]}${impLabel} (${granLabel[gran]}) ${viewLabel}`;
+
+  const ctx = document.getElementById('mainChart').getContext('2d');
+  if (chart) { chart.destroy(); chart = null; }
+  chart = new Chart(ctx, {
+    type: chartType,
+    data: { labels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: isAnnualBar ? false : false },
+        tooltip: { callbacks: { label: ctx => ctx.parsed.y==null?null:` ${ctx.dataset.label}: ${fmt(ctx.parsed.y,metric)}` } }
+      },
+      scales: {
+        x: {
+          grid: { color:'rgba(64,64,65,0.05)' },
+          ticks: { color:'#999', font:{size:11}, maxRotation: gran==='weekly'?45:0,
+                   autoSkip:true, maxTicksLimit: gran==='weekly'?20:gran==='monthly'?18:12 }
+        },
+        y: {
+          beginAtZero: true,
+          grid: { color:'rgba(64,64,65,0.05)' },
+          ticks: { color:'#999', font:{size:11},
+                   callback: v => isRate ? v+'%' : v>=1000?(v/1000).toFixed(0)+'K':v }
+        }
+      }
+    }
+  });
+
+  // Legend
+  const legendYears = isAnnualBar ? sorted : sorted.slice().reverse();
+  document.getElementById('chartLegend').innerHTML = legendYears.map(yr =>
+    `<span class="litem"><span class="ldot" style="background:${YR_COLORS[yr]}"></span>${yr}</span>`
+  ).join('');
+
+  // Caveat note only applies to Compare Platforms view
+  const cav = document.getElementById('chartCaveat');
+  if (cav) cav.style.display = 'none';
+}
+
+// ── COMPARE PLATFORMS VIEW ───────────────────────────────────────────────────
+// One series per platform (FB / LinkedIn / X) on a single timeline.
+// Facebook impressions default to organic-only so the Jul–Oct 2024 paid
+// campaign doesn't swamp the cross-platform comparison.
+function buildComparePlatformsChart(sorted) {
+  const minYr = Math.min(...sorted), maxYr = Math.max(...sorted);
+  let labels, datasets;
+  const isAnnual = gran === 'annual';
+
+  function seriesFor(p) {
+    const mk = compareMetricKey(p, metric);
+    if (gran === 'weekly') {
+      const allWeeks = DATA.weekly.filter(w => w.wy >= minYr && w.wy <= maxYr);
+      return allWeeks.map(w => activeYears.has(w.wy) ? (w[p]?.[mk] ?? null) : null);
+    }
+    if (gran === 'monthly') {
+      const totalSlots = (maxYr-minYr+1)*12;
+      const out = Array(totalSlots).fill(null);
+      for (let y=minYr; y<=maxYr; y++) {
+        if (!activeYears.has(y)) continue;
+        MONTHS_S.forEach((_,i) => { const v = DATA.monthly[y]?.[i]?.[p]?.[mk]; if (v!=null) out[(y-minYr)*12+i]=v; });
+      }
+      return out;
+    }
+    if (gran === 'quarterly') {
+      const totalSlots = (maxYr-minYr+1)*4;
+      const out = Array(totalSlots).fill(null);
+      for (let y=minYr; y<=maxYr; y++) {
+        if (!activeYears.has(y)) continue;
+        [1,2,3,4].forEach((q,i) => { const v = DATA.quarterly[y]?.[q]?.[p]?.[mk]; if (v!=null) out[(y-minYr)*4+i]=v; });
+      }
+      return out;
+    }
+    // annual
+    return sorted.map(yr => DATA.annual[yr]?.[p]?.[mk] ?? null);
+  }
+
+  if (gran === 'weekly') {
+    labels = DATA.weekly.filter(w => w.wy >= minYr && w.wy <= maxYr).map(w => w.label);
+  } else if (gran === 'monthly') {
+    labels = [];
+    for (let y=minYr; y<=maxYr; y++) MONTHS_S.forEach(m => labels.push(m+' '+y));
+  } else if (gran === 'quarterly') {
+    labels = [];
+    for (let y=minYr; y<=maxYr; y++) [1,2,3,4].forEach(q => labels.push('Q'+q+' '+y));
+  } else {
+    labels = sorted.map(String);
+  }
+
+  datasets = COMPARE_PLATFORMS.map(p => {
+    const c = PLAT_COLORS[p];
+    const base = { label: PLAT_LABELS[p], borderColor: c, backgroundColor: isAnnual ? c+'cc' : c+'15' };
+    if (isAnnual) return { ...base, borderWidth: 1.5, borderRadius: 4 };
+    return { ...base, data: null, borderWidth: 2.5,
+      pointRadius: gran==='weekly' ? 0 : gran==='monthly' ? 2 : 5,
+      pointHoverRadius: gran==='weekly' ? 4 : 6, tension: gran==='quarterly' ? .2 : .35, spanGaps: false };
+  }).map((d, i) => ({ ...d, data: seriesFor(COMPARE_PLATFORMS[i]) }));
+
+  const isRate = metric === 'rate';
+  const titleMap = {imp:'Impressions',eng:'Engagements',rate:'Engagement Rate',clk:'Clicks',aud:'Audience'};
+  const granLabel = {weekly:'Weekly',monthly:'Monthly',quarterly:'Quarterly',annual:'Annual'};
+  const impLabel = (metric==='imp') ? (fbImpMode==='organic' ? ' (FB: organic only)' : ' (FB: incl. paid)') : '';
+  document.getElementById('chartTitle').textContent = `${titleMap[metric]} by Platform${impLabel} (${granLabel[gran]})`;
+
+  const ctx = document.getElementById('mainChart').getContext('2d');
+  if (chart) { chart.destroy(); chart = null; }
+  chart = new Chart(ctx, {
+    type: isAnnual ? 'bar' : 'line',
+    data: { labels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ctx.parsed.y==null?null:` ${ctx.dataset.label}: ${fmt(ctx.parsed.y,metric)}` } }
+      },
+      scales: {
+        x: {
+          grid: { color:'rgba(64,64,65,0.05)' },
+          ticks: { color:'#999', font:{size:11}, maxRotation: gran==='weekly'?45:0,
+                   autoSkip:true, maxTicksLimit: gran==='weekly'?20:gran==='monthly'?18:12 }
+        },
+        y: {
+          beginAtZero: true,
+          grid: { color:'rgba(64,64,65,0.05)' },
+          ticks: { color:'#999', font:{size:11},
+                   callback: v => isRate ? v+'%' : v>=1000?(v/1000).toFixed(0)+'K':v }
+        }
+      }
+    }
+  });
+
+  // Platform legend
+  document.getElementById('chartLegend').innerHTML = COMPARE_PLATFORMS.map(p =>
+    `<span class="litem"><span class="ldot" style="background:${PLAT_COLORS[p]}"></span>${PLAT_LABELS[p]}</span>`
+  ).join('');
+
+  // Contextual caveats — keep cross-platform comparisons footnote-proof
+  const cav = document.getElementById('chartCaveat');
+  if (cav) {
+    let msg = '';
+    const covers2024 = activeYears.has(2024);
+    if (metric === 'imp' && fbImpMode === 'organic') {
+      msg = '<strong>Facebook shown as organic impressions only.</strong> Excludes ~1.37M paid views from the Jul–Oct 2024 paid campaign so platforms are compared on the same organic basis. LinkedIn had no paid impressions in this period. Toggle above to include paid.';
+    } else if (metric === 'imp' && fbImpMode === 'total') {
+      msg = '<strong>Facebook includes paid impressions.</strong> Jul–Oct 2024 Facebook views were 98%+ paid (~1.37M), which dominates the scale and is not an organic comparison. Switch to Organic for a like-for-like view.';
+    } else if (metric === 'rate' && covers2024) {
+      msg = '<strong>Note on Facebook engagement rate, Jul–Oct 2024:</strong> paid impressions inflate the denominator and boosted-post engagement inflates the numerator during the paid campaign, so FB rate in those months is not comparable to organic-only platforms.';
+    } else if (metric === 'eng' && covers2024) {
+      msg = '<strong>Note:</strong> Facebook engagements during Jul–Oct 2024 include engagement on boosted posts; LinkedIn engagements are fully organic.';
+    } else if (metric === 'clk') {
+      msg = '<strong>Clicks are not like-for-like across platforms.</strong> Facebook clicks are mostly photo opens and &ldquo;see more&rdquo; expansions; LinkedIn clicks count any click on a post, the page name or the logo. Compare each platform with itself over time rather than with the other.';
+    }
+    cav.innerHTML = msg;
+    cav.style.display = msg ? 'block' : 'none';
+  }
+}
+
+// ── PERIOD TOTALS ─────────────────────────────────────────────────────────
+function ptGranChange() {
+  buildPtPeriodOptions();
+  renderPeriodTable();
+}
+
+function buildPtPeriodOptions() {
+  const g = document.getElementById('ptGran').value;
+  const sel = document.getElementById('ptPeriod');
+  sel.innerHTML = '';
+  if (g === 'weekly') {
+    DATA.weekly.slice().reverse().forEach((w,i) => {
+      const idx = DATA.weekly.length - 1 - i;
+      const opt = document.createElement('option');
+      opt.value = idx;
+      opt.textContent = w.label;
+      if (w.wy===2026 && w.wn===20) opt.selected = true; // default to most recent week with data
+      sel.appendChild(opt);
+    });
+  } else if (g === 'monthly') {
+    const entries = [];
+    for (const yr of [2026,2025,2024,2023,2022]) {
+      for (let mo=11; mo>=0; mo--) {
+        if (DATA.monthly[yr]?.[mo]) {
+          entries.push({key:`${yr}:${mo}`, label:`${MONTHS_F[mo]} ${yr}`});
+        }
+      }
+    }
+    entries.forEach((e,i) => {
+      const opt = document.createElement('option');
+      opt.value = e.key; opt.textContent = e.label;
+      if (i===0) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  } else if (g === 'quarterly') {
+    for (const yr of [2026,2025,2024,2023,2022]) {
+      for (let q=4; q>=1; q--) {
+        if (DATA.quarterly[yr]?.[q]) {
+          const opt = document.createElement('option');
+          opt.value = `${yr}:${q}`; opt.textContent = `Q${q} ${yr}`;
+          sel.appendChild(opt);
+        }
+      }
+    }
+    sel.firstChild && (sel.firstChild.selected = true);
+  } else {
+    for (const yr of [2026,2025,2024,2023,2022]) {
+      if (DATA.annual[yr]) {
+        const opt = document.createElement('option');
+        opt.value = String(yr); opt.textContent = String(yr);
+        sel.appendChild(opt);
+      }
+    }
+    sel.firstChild && (sel.firstChild.selected = true);
+  }
+}
+
+function renderPeriodTable() {
+  const g   = document.getElementById('ptGran').value;
+  const key = document.getElementById('ptPeriod').value;
+  const area = document.getElementById('ptArea');
+  if (!key) { area.innerHTML = ''; return; }
+
+  const platforms = [
+    { key:'all', label:'All Platforms' },
+    { key:'fb',  label:'Facebook' },
+    { key:'li',  label:'LinkedIn' }
+  ];
+  const metrics = [
+    { key:'imp',  label:'Impressions',    color:METRIC_DOT_COLORS.imp },
+    { key:'eng',  label:'Engagements',    color:METRIC_DOT_COLORS.eng },
+    { key:'rate', label:'Eng. Rate',      color:METRIC_DOT_COLORS.rate },
+    { key:'clk',  label:'Clicks',         color:METRIC_DOT_COLORS.clk },
+    { key:'aud',  label:'Audience',       color:METRIC_DOT_COLORS.aud },
+  ];
+
+  let html = `<div class="pt-grid"><table class="pt-table">
+    <thead><tr><th>Metric</th>${platforms.map(p=>`<th>${p.label}</th>`).join('')}</tr></thead>
+    <tbody>`;
+  metrics.forEach(m => {
+    html += `<tr><td><div class="metric-lbl"><span class="metric-dot" style="background:${m.color}"></span>${m.label}</div></td>`;
+    platforms.forEach(p => {
+      const v = getVal(g, isNaN(key) ? key : parseInt(key), p.key, m.key);
+      html += `<td>${v!=null?fmt(v,m.key):'<span class="null-val">—</span>'}</td>`;
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table></div>';
+  area.innerHTML = html;
+}
+
+// ── SNAPSHOT COMPARISON ───────────────────────────────────────────────────
+let snapGran = 'monthly'; // 'weekly' | 'monthly' | 'quarterly' | 'annual'
+
+// Default snap state per granularity
+function defaultSnap() {
+  if (snapGran === 'weekly')    return { id: ++snapId, gran: 'weekly',    weekIdx: DATA.weekly.length - 1 };
+  if (snapGran === 'monthly')   return { id: ++snapId, gran: 'monthly',   month: 0, year: 2025 };
+  if (snapGran === 'quarterly') return { id: ++snapId, gran: 'quarterly', quarter: 1, year: 2025 };
+  /* annual */                  return { id: ++snapId, gran: 'annual',    year: 2025 };
+}
+
+function addSnap() {
+  if (snaps.length >= 6) return;
+  snaps.push(defaultSnap());
+  renderSnaps(); renderSnapTable();
+}
+function removeSnap(id) { snaps = snaps.filter(s=>s.id!==id); renderSnaps(); renderSnapTable(); }
+function clearSnaps()    { snaps = []; renderSnaps(); renderSnapTable(); }
+function updateSnap(id, field, val) {
+  const s = snaps.find(s=>s.id===id);
+  if (s) { s[field] = val; renderSnaps(); renderSnapTable(); }
+}
+
+// Build the period selectors inside a snap row based on current snapGran
+function snapSelectors(snap) {
+  if (snapGran === 'weekly') {
+    const opts = DATA.weekly.slice().reverse().map((w, ri) => {
+      const idx = DATA.weekly.length - 1 - ri;
+      return `<option value="${idx}"${idx === snap.weekIdx ? ' selected' : ''}>${w.label}</option>`;
+    }).join('');
+    return `<select onchange="updateSnap(${snap.id},'weekIdx',parseInt(this.value))">${opts}</select>`;
+  }
+  if (snapGran === 'monthly') {
+    const moOpts = MONTHS_F.map((m,i) => `<option value="${i}"${i===snap.month?' selected':''}>${m}</option>`).join('');
+    const yrOpts = YEARS.map(y => `<option value="${y}"${y===snap.year?' selected':''}>${y}</option>`).join('');
+    return `<select onchange="updateSnap(${snap.id},'month',parseInt(this.value))">${moOpts}</select>
+            <select onchange="updateSnap(${snap.id},'year',parseInt(this.value))">${yrOpts}</select>`;
+  }
+  if (snapGran === 'quarterly') {
+    const qOpts = [1,2,3,4].map(q => `<option value="${q}"${q===snap.quarter?' selected':''}>Q${q}</option>`).join('');
+    const yrOpts = YEARS.map(y => `<option value="${y}"${y===snap.year?' selected':''}>${y}</option>`).join('');
+    return `<select onchange="updateSnap(${snap.id},'quarter',parseInt(this.value))">${qOpts}</select>
+            <select onchange="updateSnap(${snap.id},'year',parseInt(this.value))">${yrOpts}</select>`;
+  }
+  // annual — year only
+  const yrOpts = YEARS.map(y => `<option value="${y}"${y===snap.year?' selected':''}>${y}</option>`).join('');
+  return `<select onchange="updateSnap(${snap.id},'year',parseInt(this.value))">${yrOpts}</select>`;
+}
+
+// Human-readable label for a snap row
+function snapLabel(snap) {
+  if (snapGran === 'weekly') {
+    return DATA.weekly[snap.weekIdx]?.label ?? '—';
+  }
+  if (snapGran === 'monthly')   return `${MONTHS_F[snap.month]} ${snap.year}`;
+  if (snapGran === 'quarterly') return `Q${snap.quarter} ${snap.year}`;
+  return String(snap.year);
+}
+
+// Year used for the colour pill
+function snapYear(snap) {
+  if (snapGran === 'weekly') return DATA.weekly[snap.weekIdx]?.wy ?? snap.year;
+  return snap.year;
+}
+
+function renderSnaps() {
+  const wrap = document.getElementById('snapRows');
+  wrap.innerHTML = '';
+  snaps.forEach((snap, idx) => {
+    const yr = snapYear(snap);
+    const c  = YR_COLORS[yr] || '#888';
+    const row = document.createElement('div');
+    row.className = 'snap-row';
+    row.innerHTML = `
+      <span class="snap-pill" style="background:${c}">Snapshot ${idx+1}</span>
+      <div class="snap-sels">${snapSelectors(snap)}</div>
+      <button class="btn-rm" onclick="removeSnap(${snap.id})" title="Remove">×</button>`;
+    wrap.appendChild(row);
+  });
+  document.getElementById('addBtn').disabled = snaps.length >= 6;
+}
+
+function snapVal(snap, plt) {
+  const pk = plt === 'all' ? 'all' : plt;
+  const mk = resolvedMetric(metric, pk);
+  if (snapGran === 'weekly') {
+    return DATA.weekly[snap.weekIdx]?.[pk]?.[mk] ?? null;
+  }
+  if (snapGran === 'monthly') {
+    return DATA.monthly[snap.year]?.[snap.month]?.[pk]?.[mk] ?? null;
+  }
+  if (snapGran === 'quarterly') {
+    return DATA.quarterly[snap.year]?.[snap.quarter]?.[pk]?.[mk] ?? null;
+  }
+  // annual
+  return DATA.annual[snap.year]?.[pk]?.[mk] ?? null;
+}
+
+function renderSnapTable() {
+  const area = document.getElementById('snapArea');
+  if (!snaps.length) {
+    area.innerHTML = '<div class="empty-state">Add snapshots above to compare specific periods.</div>';
+    return;
+  }
+  const platforms = metric === 'aud'
+    ? [{ key:'all', label:'All Platforms' }]
+    : [{ key:'all', label:'All Platforms' }, { key:'fb', label:'Facebook' }, { key:'li', label:'LinkedIn' }];
+  let html = `<div class="snap-tbl-wrap"><table class="snap-tbl">
+    <thead><tr><th>Snapshot</th>${platforms.map(p=>`<th>${p.label}</th>`).join('')}</tr></thead>
+    <tbody>`;
+  snaps.forEach((snap, idx) => {
+    const yr = snapYear(snap);
+    const c  = YR_COLORS[yr] || '#888';
+    html += `<tr><td><div class="snap-info">
+      <span class="snap-pill" style="background:${c}">Snapshot ${idx+1}</span>
+      <span class="snap-lbl">${snapLabel(snap)}</span>
+    </div></td>`;
+    platforms.forEach(p => {
+      const v = snapVal(snap, p.key);
+      html += `<td>${v!=null ? fmt(v,metric) : '<span class="null-val">no data</span>'}</td>`;
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table></div>';
+  area.innerHTML = html;
+}
+
+// ── IMPRESSION TYPE TOGGLE ────────────────────────────────────────────────────
+const IMP_TYPE_COLORS = { total: '#2D6A4F', organic: '#E9C830', paid: '#5B2D8E' };
+
+function renderImpToggle() {
+  const area = document.getElementById('impToggleArea');
+
+  // Compare Platforms view: Facebook impressions basis toggle (organic default)
+  if (viewMode === 'platforms') {
+    if (metric !== 'imp') { area.innerHTML = ''; return; }
+    const types = [
+      { key: 'organic', label: 'Organic', title: 'Facebook organic impressions only — excludes Jul–Oct 2024 paid views (recommended for cross-platform comparison)' },
+      { key: 'total',   label: 'Total (incl. paid)', title: 'All Facebook impressions including the Jul–Oct 2024 paid campaign' },
+    ];
+    const btns = types.map(t => {
+      const on = fbImpMode === t.key;
+      const c  = IMP_TYPE_COLORS[t.key];
+      const textColor = t.key === 'organic' ? '#333' : '#fff';
+      return `<button class="imptbtn" data-fm="${t.key}" title="${t.title}"
+        style="border-color:${on ? c : 'rgba(64,64,65,0.15)'};
+               background:${on ? c : 'transparent'};
+               color:${on ? textColor : '#888'}"
+      >${t.label}</button>`;
+    }).join('');
+    area.innerHTML = `<div class="imp-toggle-wrap">
+      <span class="clabel">FB impressions</span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${btns}</div>
+      <span class="imp-toggle-note">Applies to Facebook only &mdash; LinkedIn impressions are organic</span>
+    </div>`;
+    area.querySelectorAll('.imptbtn').forEach(btn => {
+      const c = IMP_TYPE_COLORS[btn.dataset.fm];
+      btn.addEventListener('click', () => {
+        fbImpMode = btn.dataset.fm;
+        renderImpToggle();
+        buildChart();
+        renderCards();
+      });
+      btn.addEventListener('mouseenter', () => {
+        if (fbImpMode !== btn.dataset.fm) { btn.style.borderColor = c; btn.style.color = c; }
+        else { btn.style.filter = 'brightness(0.85)'; }
+      });
+      btn.addEventListener('mouseleave', () => {
+        if (fbImpMode !== btn.dataset.fm) { btn.style.borderColor = 'rgba(64,64,65,0.15)'; btn.style.color = '#888'; }
+        btn.style.filter = '';
+      });
+    });
+    return;
+  }
+
+  const show = metric === 'imp' && platform === 'fb';
+  if (!show) { area.innerHTML = ''; return; }
+
+  const types = [
+    { key: 'total',   label: 'Total',   title: 'All impressions (paid + organic)' },
+    { key: 'organic', label: 'Organic', title: 'Organic impressions only' },
+    { key: 'paid',    label: 'Paid',    title: 'Paid impressions only' },
+  ];
+
+  const btns = types.map(t => {
+    const on = impType === t.key;
+    const c  = IMP_TYPE_COLORS[t.key];
+    const textColor = t.key === 'organic' ? '#333' : '#fff'; // dark text on yellow
+    return `<button class="imptbtn" data-it="${t.key}" title="${t.title}"
+      style="border-color:${on ? c : 'rgba(64,64,65,0.15)'};
+             background:${on ? c : 'transparent'};
+             color:${on ? textColor : '#888'}"
+    >${t.label}</button>`;
+  }).join('');
+
+  area.innerHTML = `<div class="imp-toggle-wrap">
+    <span class="clabel">Impressions</span>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">${btns}</div>
+    <span class="imp-toggle-note">Facebook only &mdash; organic vs. paid split available Jun 2024 &ndash; Nov 2024</span>
+  </div>`;
+
+  area.querySelectorAll('.imptbtn').forEach(btn => {
+    const c  = IMP_TYPE_COLORS[btn.dataset.it];
+    const textColor = btn.dataset.it === 'organic' ? '#333' : '#fff';
+    btn.addEventListener('click', () => {
+      impType = btn.dataset.it;
+      renderImpToggle();
+      buildChart();
+      renderCards();
+      renderSnapTable();
+    });
+    btn.addEventListener('mouseenter', () => {
+      if (impType !== btn.dataset.it) { btn.style.borderColor = c; btn.style.color = c; }
+      else { btn.style.filter = 'brightness(0.85)'; }
+    });
+    btn.addEventListener('mouseleave', () => {
+      if (impType !== btn.dataset.it) { btn.style.borderColor = 'rgba(64,64,65,0.15)'; btn.style.color = '#888'; }
+      btn.style.filter = '';
+    });
+  });
+}
+
+// ── SNAPSHOT METRIC BADGE ─────────────────────────────────────────────────────
+function updateSnapMetricBadge() {
+  const badge = document.getElementById('snapMetricBadge');
+  if (badge) badge.textContent = METRIC_LABELS[metric];
+}
+
+// ── COMPETITIVE LANDSCAPE ─────────────────────────────────────────────────────
+// Quarterly by default (Monthly available). Every value is computed per org per
+// period from monthly data; periods with missing months are flagged, and a
+// Per month basis makes partial periods comparable. LinkedIn peer lists come
+// from CDATA.meta.liPeerSets (built from the data), so legacy and current
+// lists are never mixed in one peer comparison.
+const CDATA = window.COMPETITOR_DATA || null;
+let compPlat = 'fb', compMetric = 'eng', compSet = 'hist', compWin = 'quarterly', compBasis = 'total';
+let compLiSet = null;          // index into CDATA.meta.liPeerSets (null = latest)
+let cmpA = null, cmpB = null;  // selected period keys for Compare periods
+let compChartObj = null;
+
+const COMP_PEER_COLORS = {
+  'Kids First Chicago': '#185FA5',
+  'A Better Chicago':   '#1D9E75',
+  'Hope Chicago':       '#D4732A',
+  'IL Raise Your Hand': '#9B4ECA',
+};
+const COMP_OTHER_COLOR = '#B9B5AD';
+const COMP_METRIC_LABELS = { eng: 'Public Engagements', aud: 'Followers', posts: 'Published Posts', newFollowers: 'Follower Growth' };
+const COMP_BASIS_LABELS = { total: 'total', perMonth: 'per month', perPost: 'per post' };
+
+// Shared helper (also used by the X Archive tab)
+function compMonthAxis(orgs) {
+  let minY = Infinity, maxY = -Infinity, lastM = 0;
+  for (const o of orgs) {
+    for (const y of Object.keys(o.monthly)) {
+      const yr = Number(y);
+      if (yr < minY) minY = yr;
+      if (yr > maxY) { maxY = yr; }
+    }
+  }
+  if (!isFinite(minY)) return { labels: [], minY: null, maxY: null, lastM: 11 };
+  for (const o of orgs) {
+    const arr = o.monthly[maxY];
+    if (arr) arr.forEach((v, i) => { if (v != null && i > lastM) lastM = i; });
+  }
+  const labels = [];
+  for (let y = minY; y <= maxY; y++) {
+    const upto = (y === maxY) ? lastM : 11;
+    for (let m = 0; m <= upto; m++) labels.push(MONTHS_S[m] + ' ' + y);
+  }
+  return { labels, minY, maxY, lastM };
+}
+
+// Month index helpers: idx = year*12 + month(0-11)
+const ymToIdx = ym => { const [y, m] = ym.split('-').map(Number); return y * 12 + (m - 1); };
+const idxLabel = i => MONTHS_S[i % 12] + ' ' + Math.floor(i / 12);
+const idxFull  = i => MONTHS_F[i % 12] + ' ' + Math.floor(i / 12);
+function compOrgMonths(o) {
+  const out = [];
+  for (const y of Object.keys(o.monthly)) (o.monthly[y] || []).forEach((v, m) => { if (v) out.push(Number(y) * 12 + m); });
+  return out;
+}
+function periodOf(i) {
+  if (compWin === 'monthly') return { key: 'm' + i, label: idxLabel(i), months: [i] };
+  const q = Math.floor(i / 3);
+  return { key: 'q' + q, label: 'Q' + (q % 4 + 1) + ' ' + Math.floor(q / 4), months: [q * 3, q * 3 + 1, q * 3 + 2] };
+}
+function periodRange(loIdx, hiIdx) {
+  const out = [], seen = new Set();
+  for (let i = loIdx; i <= hiIdx; i++) { const p = periodOf(i); if (!seen.has(p.key)) { seen.add(p.key); out.push(p); } }
+  return out;
+}
+function periodByKey(key) {
+  const n = Number(key.slice(1));
+  return key[0] === 'm' ? { key, label: idxLabel(n), months: [n] }
+                        : { key, label: 'Q' + (n % 4 + 1) + ' ' + Math.floor(n / 4), months: [n * 3, n * 3 + 1, n * 3 + 2] };
+}
+
+// One org, one period → { val, cov, n } or null if not tracked at all
+function compStat(o, months, metric = compMetric, basis = compBasis) {
+  if (!o) return null;
+  let cov = 0, sum = 0, posts = 0, eng = 0, aud = null, any = false;
+  for (const i of months) {
+    const v = o.monthly[Math.floor(i / 12)]?.[i % 12];
+    if (!v) continue;
+    cov++; posts += v.posts || 0; eng += v.eng || 0;
+    if (metric === 'aud') { if (v.aud != null) aud = v.aud; }
+    else if (v[metric] != null) { sum += v[metric]; any = true; }
+  }
+  if (!cov) return null;
+  let val;
+  if (metric === 'aud') val = aud;
+  else if (!any) val = null;
+  else if (basis === 'perMonth') val = sum / cov;
+  else if (basis === 'perPost') val = posts > 0 ? eng / posts : null;
+  else val = sum;
+  return { val, cov, n: months.length };
+}
+const compFmt = v => v == null ? '—' : (compBasis === 'total' || compMetric === 'aud') ? fmt(v, 'imp') : (Math.abs(v) >= 1000 ? fmt(v, 'imp') : v.toFixed(1));
+
+function liSets() { return CDATA?.meta?.liPeerSets || []; }
+function liSetIdx() { const n = liSets().length; return compLiSet == null || compLiSet >= n ? n - 1 : compLiSet; }
+function liSetLabel(ps, isLatest) {
+  const range = isLatest ? `${idxLabel(ymToIdx(ps.from))}\u2013present` : `${idxLabel(ymToIdx(ps.from))}\u2013${idxLabel(ymToIdx(ps.to))}`;
+  return `${isLatest ? 'Current list' : 'Legacy list'} (${range}, ${ps.orgs.filter(o => o !== CDATA.fund).length} peers)`;
+}
+
+// Orgs in scope for the current platform + peer set
+function compScope() {
+  const platData = CDATA.platforms[compPlat];
+  const names = Object.keys(platData.orgs);
+  if (compPlat === 'li') {
+    const sets = liSets();
+    if (!sets.length) return { platData, orgs: names, span: null };
+    const ps = sets[liSetIdx()];
+    return { platData, orgs: ps.orgs.filter(n => platData.orgs[n]), span: [ymToIdx(ps.from), ymToIdx(ps.to)], set: ps };
+  }
+  const orgs = names.filter(n => n === CDATA.fund || compSet === 'all' || platData.orgs[n].hist2024);
+  return { platData, orgs, span: null };
+}
+
+function renderCompControls() {
+  // Peer-set buttons depend on platform
+  const seg = document.getElementById('compSetSeg');
+  let btns;
+  if (compPlat === 'li') {
+    const sets = liSets(), cur = liSetIdx();
+    btns = sets.map((ps, i) => ({ v: String(i), label: liSetLabel(ps, i === sets.length - 1), on: i === cur })).reverse();
+  } else {
+    btns = [{ v: 'hist', label: '2024 history (4 peers)', on: compSet === 'hist' }, { v: 'all', label: 'All tracked peers', on: compSet === 'all' }];
+  }
+  seg.innerHTML = btns.map(b => `<button class="${b.on ? 'active' : ''}" data-v="${b.v}">${b.label}</button>`).join('');
+  seg.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    if (compPlat === 'li') compLiSet = Number(b.dataset.v); else compSet = b.dataset.v;
+    buildCompChart();
+  }));
+  // Metric availability
+  document.getElementById('compNewFBtn').style.display = compPlat === 'li' ? '' : 'none';
+  if (compPlat !== 'li' && compMetric === 'newFollowers') compMetric = 'eng';
+  document.querySelectorAll('#compMetricSeg button').forEach(b => b.classList.toggle('active', b.dataset.cm === compMetric));
+  // Basis availability: followers is a point-in-time count; per post only for engagements
+  const showBasis = compMetric !== 'aud';
+  ['compBasisSeg', 'compBasisLbl', 'compBasisDiv'].forEach(id => document.getElementById(id).style.display = showBasis ? '' : 'none');
+  document.getElementById('compPerPostBtn').style.display = compMetric === 'eng' ? '' : 'none';
+  if (compMetric !== 'eng' && compBasis === 'perPost') compBasis = 'total';
+  document.querySelectorAll('#compBasisSeg button').forEach(b => b.classList.toggle('active', b.dataset.cb === compBasis));
+  document.querySelectorAll('#compWinSeg button').forEach(b => b.classList.toggle('active', b.dataset.cw === compWin));
+}
+
+function compShowPlaceholder(title, body) {
+  document.getElementById('compChartWrap').style.display = 'none';
+  document.getElementById('cmpBlock').style.display = 'none';
+  const ph = document.getElementById('compPlaceholder'); ph.style.display = 'block';
+  document.getElementById('compPlaceholderTitle').textContent = title;
+  document.getElementById('compPlaceholderBody').innerHTML = body;
+  document.getElementById('compLegend').innerHTML = '';
+  document.getElementById('compTitle').textContent = '';
+  if (compChartObj) { compChartObj.destroy(); compChartObj = null; }
+}
+
+function buildCompChart() {
+  if (!CDATA) return;
+  document.getElementById('compPanel').style.display = '';
+  renderCompControls();
+  const caveat = document.getElementById('compCaveat');
+  const { platData, orgs, span, set } = compScope();
+
+  if (compPlat === 'li' && !orgs.length) {
+    caveat.style.display = 'none';
+    return compShowPlaceholder('No LinkedIn competitor data loaded.',
+      'Drop LinkedIn&rsquo;s native Competitors export (.xlsx) into <code>data/competitors_linkedin/</code>; this view activates on the next rebuild.');
+  }
+  if (compPlat === 'li' && compMetric === 'aud') {
+    caveat.style.display = 'none';
+    return compShowPlaceholder('Followers not available for LinkedIn.',
+      'LinkedIn&rsquo;s Competitors export only includes follower change for the period, not a cumulative total. Use <strong>Follower growth</strong> instead.');
+  }
+  document.getElementById('compPlaceholder').style.display = 'none';
+  document.getElementById('compChartWrap').style.display = '';
+  document.getElementById('cmpBlock').style.display = '';
+
+  // Chart range: FB = all data for the orgs in scope; LI = the selected peer list's span
+  const allIdx = orgs.flatMap(n => compOrgMonths(platData.orgs[n]));
+  if (!allIdx.length) return;
+  const lo = span ? span[0] : Math.min(...allIdx), hi = span ? span[1] : Math.max(...allIdx);
+  const periods = periodRange(lo, hi);
+  const labels = periods.map(p => p.label);
+
+  // Highlighting: FB uses fixed peer colours; LI highlights strongest/weakest peer
+  // ranked on a per-month basis (or per post) over the list's own months, so
+  // orgs with a missing month aren't penalised.
+  const fund = CDATA.fund;
+  const peers = orgs.filter(n => n !== fund);
+  let strongest = null, weakest = null;
+  if (compPlat === 'li') {
+    const rankMonths = []; for (let i = lo; i <= hi; i++) rankMonths.push(i);
+    const rb = compBasis === 'perPost' ? 'perPost' : 'perMonth';
+    const ranked = peers.map(n => ({ n, v: compStat(platData.orgs[n], rankMonths, compMetric, rb)?.val }))
+                        .filter(r => r.v != null).sort((a, b) => b.v - a.v);
+    strongest = ranked[0]?.n || null; weakest = ranked.length > 1 ? ranked[ranked.length - 1].n : null;
+  }
+  const colorFor = n => {
+    if (n === fund) return '#7E162D';
+    if (compPlat === 'li') return n === strongest ? '#DAC99B' : n === weakest ? '#404041' : COMP_OTHER_COLOR;
+    return COMP_PEER_COLORS[n] || COMP_OTHER_COLOR;
+  };
+  const isHighlight = n => n === fund || (compPlat === 'li' ? (n === strongest || n === weakest) : !!COMP_PEER_COLORS[n]);
+  const ordered = [...peers.filter(n => !isHighlight(n)), ...peers.filter(isHighlight), ...(orgs.includes(fund) ? [fund] : [])];
+
+  let anyPartial = false;
+  const datasets = ordered.map(n => {
+    const stats = periods.map(p => compStat(platData.orgs[n], p.months));
+    const partial = stats.map(st => !!st && st.cov < st.n && compWin === 'quarterly');
+    if (partial.some(Boolean)) anyPartial = true;
+    const c = colorFor(n), hl = isHighlight(n);
+    const baseR = n === fund ? 3 : (hl ? 2 : 0);
+    return {
+      label: n === fund ? 'The Fund' : n,
+      data: stats.map(st => st ? st.val : null),
+      _cov: stats,
+      borderColor: c, backgroundColor: c + '15',
+      borderWidth: n === fund ? 3.5 : (hl ? 2.2 : 1.3),
+      borderDash: (compPlat === 'li' && n === weakest) ? [4, 3] : undefined,
+      pointRadius: partial.map(pt => pt ? 5 : baseR),
+      pointBackgroundColor: partial.map(pt => pt ? '#fff' : c),
+      pointBorderColor: c, pointBorderWidth: partial.map(pt => pt ? 2 : 1),
+      pointHoverRadius: 6, tension: .3, spanGaps: false,
+    };
+  });
+
+  const winLbl = compWin === 'quarterly' ? 'Quarterly' : 'Monthly';
+  const basisLbl = compMetric === 'aud' ? 'period end' : COMP_BASIS_LABELS[compBasis];
+  document.getElementById('compTitle').textContent =
+    `${COMP_METRIC_LABELS[compMetric]} \u2014 The Fund vs. Peers (${winLbl}, ${basisLbl})`;
+
+  const ctx = document.getElementById('compChart').getContext('2d');
+  if (compChartObj) { compChartObj.destroy(); compChartObj = null; }
+
+  // Only one period so far (e.g. a newly started peer list): a ranked bar chart
+  // reads far better than a single column of dots. Lines return automatically
+  // once a second period exists.
+  if (periods.length === 1) {
+    const bars = datasets.map(d => ({ label: d.label, v: d.data[0], st: d._cov[0], c: d.borderColor }))
+                         .filter(b => b.v != null).sort((a, b) => b.v - a.v);
+    compChartObj = new Chart(ctx, {
+      type: 'bar',
+      data: { labels: bars.map(b => b.label), datasets: [{ data: bars.map(b => b.v),
+        backgroundColor: bars.map(b => b.label === 'The Fund' ? '#7E162D' : (b.c === COMP_OTHER_COLOR ? '#CFCBC3' : b.c)),
+        borderRadius: 4, maxBarThickness: 46 }] },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => {
+          const st = bars[c.dataIndex].st; const cov = st && st.cov < st.n ? ` (${st.cov} of ${st.n} months)` : '';
+          return ` ${compFmt(c.parsed.x)}${cov}`; } } } },
+        scales: { x: { beginAtZero: true, grid: { color: 'rgba(64,64,65,0.05)' }, ticks: { color: '#999', font: { size: 11 } } },
+                  y: { grid: { display: false }, ticks: { color: '#404041', font: { size: 12 } } } } }
+    });
+    document.getElementById('compTitle').textContent += ` \u2014 ${labels[0]}`;
+  } else
+  compChartObj = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'nearest', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: c => {
+          if (c.parsed.y == null) return null;
+          const st = c.dataset._cov[c.dataIndex];
+          const cov = st && st.cov < st.n ? ` (${st.cov} of ${st.n} months)` : '';
+          return ` ${c.dataset.label}: ${compFmt(c.parsed.y)}${cov}`;
+        } } }
+      },
+      scales: {
+        x: { grid: { color: 'rgba(64,64,65,0.05)' }, ticks: { color: '#999', font: { size: 11 }, autoSkip: true, maxTicksLimit: 16 } },
+        y: { beginAtZero: true, grid: { color: 'rgba(64,64,65,0.05)' },
+             ticks: { color: '#999', font: { size: 11 }, callback: v => v >= 1000 ? (v/1000).toFixed(0) + 'K' : v } }
+      }
+    }
+  });
+
+  // Legend
+  const others = ordered.filter(n => n !== fund && !isHighlight(n));
+  let lg = orgs.includes(fund) ? `<span class="litem"><span class="ldot" style="background:#7E162D"></span>The Fund</span>` : '';
+  if (compPlat === 'li') {
+    if (strongest) lg += `<span class="litem"><span class="ldot" style="background:#DAC99B"></span>Strongest peer: ${strongest}</span>`;
+    if (weakest)   lg += `<span class="litem"><span class="ldot" style="background:#404041"></span>Weakest peer: ${weakest}</span>`;
+  } else {
+    lg += peers.filter(n => COMP_PEER_COLORS[n]).map(n => `<span class="litem"><span class="ldot" style="background:${COMP_PEER_COLORS[n]}"></span>${n}</span>`).join('');
+  }
+  if (others.length) lg += `<span class="litem"><span class="ldot" style="background:${COMP_OTHER_COLOR}"></span>Other peers (${others.length}), hover to identify</span>`;
+  if (anyPartial) lg += `<span class="litem"><span class="ldot" style="background:#fff;border:2px solid #888;box-sizing:border-box"></span>Incomplete period</span>`;
+  document.getElementById('compLegend').innerHTML = lg;
+
+  // Caveats, generated from the data so they stay accurate as files are added
+  const msgs = [];
+  if (compPlat === 'fb') {
+    if (compSet === 'all') msgs.push('<strong>Coverage:</strong> most peers were added to Sprout tracking June 5, 2026; only A Better Chicago, Hope Chicago, IL Raise Your Hand, and Kids First Chicago have continuous history to 2024. Lines begin at each org\u2019s first tracked activity.');
+    if (compMetric === 'eng') msgs.push('<strong>Note:</strong> The Fund\u2019s Facebook engagements include boosted-post engagement (notably Jul\u2013Oct 2024); peer engagement is organic.');
+    if (compMetric === 'aud') msgs.push('<strong>Followers:</strong> peer follower tracking begins December 2024 for the four legacy peers and June 2026 for all others. Values are the count at period end.');
+  } else {
+    const sets = liSets();
+    if (sets.length > 1) {
+      const latest = sets[sets.length - 1], prev = sets[sets.length - 2];
+      const carried = latest.orgs.filter(o => o !== fund && prev.orgs.includes(o));
+      msgs.push(`<strong>Peer lists:</strong> since ${idxFull(ymToIdx(latest.from))} the peer list is managed through The Fund\u2019s LinkedIn Premium Company Page. The earlier list (${idxLabel(ymToIdx(prev.from))}\u2013${idxLabel(ymToIdx(prev.to))}) was the grandfathered list. Only ${carried.join(', ')} appear on both, so strongest/weakest rankings are made within one list at a time.`);
+    }
+    const chartMonths = new Set(periods.flatMap(p => p.months));
+    const missing = (CDATA.meta.liMissingMonths || []).map(ymToIdx).filter(i => chartMonths.has(i));
+    if (missing.length) msgs.push(`<strong>Missing month:</strong> no LinkedIn export is loaded for ${missing.map(idxFull).join(', ')}, so periods containing it are incomplete.`);
+    const wins = Object.entries(CDATA.meta.liWindows || {}).filter(([ym, w]) => !w.exact).map(([ym, w]) => `${idxLabel(ymToIdx(ym))} figures cover LinkedIn\u2019s ${w.window} window`);
+    if (wins.length) msgs.push(`<strong>Reporting window:</strong> ${wins.join('; ')} (assigned to the month holding most of its days).`);
+    if (compMetric === 'eng') msgs.push('<strong>Basis differs from Facebook:</strong> LinkedIn \u201cEngagements\u201d here is reactions + comments only (no shares field in LinkedIn\u2019s export), so it is not directly comparable to Facebook public engagements.');
+    if (compMetric === 'newFollowers') msgs.push('<strong>Note:</strong> follower growth is new followers gained in the period, not a cumulative audience total.');
+  }
+  if (anyPartial && compBasis === 'total' && compMetric !== 'aud') msgs.push('<strong>Hollow points</strong> mark quarters with fewer than 3 months of data. Their totals are not comparable to full quarters; switch Basis to <strong>Per month</strong> for a like-for-like view.');
+  caveat.innerHTML = msgs.join('<br>');
+  caveat.style.display = msgs.length ? 'block' : 'none';
+
+  renderCompare(platData, orgs);
+}
+
+// ── Compare periods ──────────────────────────────────────────────────────────
+function renderCompare(platData, orgs) {
+  // Periods where at least one org in scope has data (any peer list), newest first.
+  // Empty periods (e.g. a month with no LinkedIn export) are left out of the pickers.
+  const allIdx = orgs.flatMap(n => compOrgMonths(platData.orgs[n]));
+  if (!allIdx.length) return;
+  const have = new Set(allIdx);
+  const periods = periodRange(Math.min(...allIdx), Math.max(...allIdx)).reverse()
+    .filter(p => p.months.some(i => have.has(i)));
+  const keys = periods.map(p => p.key);
+  if (!keys.includes(cmpB)) cmpB = keys[0];
+  if (!keys.includes(cmpA) || cmpA === cmpB) cmpA = keys[keys.indexOf(cmpB) + 1] || keys[0];
+  const opt = sel => periods.map(p => `<option value="${p.key}"${p.key === sel ? ' selected' : ''}>${p.label}</option>`).join('');
+  document.getElementById('cmpA').innerHTML = opt(cmpA);
+  document.getElementById('cmpB').innerHTML = opt(cmpB);
+
+  const A = periodByKey(cmpA), B = periodByKey(cmpB);
+  const fund = CDATA.fund;
+  const rows = orgs.map(n => ({ n, a: compStat(platData.orgs[n], A.months), b: compStat(platData.orgs[n], B.months) }));
+  rows.sort((x, y) => (x.n === fund ? -1 : y.n === fund ? 1 : (y.b?.val ?? -Infinity) - (x.b?.val ?? -Infinity)));
+
+  const basisLbl = compMetric === 'aud' ? 'at period end' : COMP_BASIS_LABELS[compBasis];
+  const cell = st => {
+    if (!st) return '<span class="cmp-na">not tracked</span>';
+    const cov = st.cov < st.n ? `<span class="cmp-cov" title="${st.cov} of ${st.n} months have data">${st.cov}/${st.n} mo</span>` : '';
+    return (st.val == null ? '<span class="cmp-na">—</span>' : compFmt(st.val)) + cov;
+  };
+  let covMismatch = false, anyPartial = false;
+  let html = `<thead><tr><th>Organization</th><th>${A.label}</th><th>${B.label}</th><th>Change</th><th>% change</th></tr></thead><tbody>`;
+  for (const r of rows) {
+    let chg = '<span class="cmp-na">—</span>', pct = '<span class="cmp-na">—</span>';
+    if ((r.a && r.a.cov < r.a.n) || (r.b && r.b.cov < r.b.n)) anyPartial = true;
+    if (r.a?.val != null && r.b?.val != null) {
+      const mismatch = compBasis === 'total' && compMetric !== 'aud' && (r.a.cov / r.a.n !== r.b.cov / r.b.n);
+      if (mismatch) { covMismatch = true; chg = pct = '<span class="cmp-na">coverage differs*</span>'; }
+      else {
+        const d = r.b.val - r.a.val, cls = d > 0 ? 'cmp-up' : d < 0 ? 'cmp-dn' : '';
+        chg = `<span class="${cls}">${d > 0 ? '+' : ''}${compFmt(d)}</span>`;
+        pct = r.a.val !== 0 ? `<span class="${cls}">${d > 0 ? '+' : ''}${(d / Math.abs(r.a.val) * 100).toFixed(1)}%</span>` : '<span class="cmp-na">—</span>';
+      }
+    }
+    html += `<tr class="${r.n === fund ? 'cmp-fund' : ''}"><td>${r.n === fund ? 'The Fund' : r.n}</td><td>${cell(r.a)}</td><td>${cell(r.b)}</td><td>${chg}</td><td>${pct}</td></tr>`;
+  }
+  html += '</tbody>';
+  document.getElementById('cmpTable').innerHTML = html;
+
+  const foot = [];
+  const footEl = document.getElementById('cmpFoot');
+  if (footEl.dataset.presetMiss === '1') { foot.push('<strong>No data for that comparison period, so the nearest earlier period is shown.</strong>'); footEl.dataset.presetMiss = ''; }
+  foot.push(`${COMP_METRIC_LABELS[compMetric]}, ${basisLbl}. Rows are the orgs in the selected peer set; The Fund is pinned first, then peers by ${B.label}.`);
+  if (anyPartial) foot.push('Badges like <span class="cmp-cov">2/3 mo</span> mark periods with missing months.');
+  if (covMismatch) foot.push('*Totals over periods with different coverage aren\u2019t compared; switch Basis to <strong>Per month</strong> to see the change like-for-like.');
+  document.getElementById('cmpFoot').innerHTML = foot.join(' ');
+}
+
+function cmpPreset(kind) {
+  const B = cmpB; if (!B) return;
+  const n = Number(B.slice(1)), t = B[0];
+  const target = kind === 'prior' ? n - 1 : n - (t === 'm' ? 12 : 4);
+  cmpA = t + target;
+  const opts = [...document.getElementById('cmpA').options].map(o => o.value);
+  document.getElementById('cmpFoot').dataset.presetMiss = opts.includes(cmpA) ? '' : '1';
+  buildCompChart();
+}
+
+function compSegInit(id, attr, cb) {
+  document.getElementById(id).querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.getElementById(id).querySelectorAll('button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      cb(btn.dataset[attr]);
+      buildCompChart();
+    });
+  });
+}
+
+// ── X ARCHIVE (sunset Q3 2026) ──────────────────────────────────────────────
+// X is excluded from the 'all' aggregate in build.js; its own per-platform
+// series ('x') is shown only here.
+let xaMetric = 'imp', xaGran = 'monthly', xaCompMetric = 'eng';
+let xaChartObj = null, xaCompChartObj = null, xaBuilt = false;
+const X_COLOR = '#C0392B';
+const XA_METRIC_LABELS = { eng: 'Public Engagements', aud: 'Followers', posts: 'Published Posts' };
+
+// Active span of X data: first month with any activity → last month with data
+function xaSpan() {
+  let first = null, last = null;
+  for (const y of Object.keys(DATA.monthly).map(Number).sort((a,b)=>a-b)) {
+    for (let m = 0; m < 12; m++) {
+      const v = DATA.monthly[y]?.[m]?.x;
+      if (!v) continue;
+      if (first === null && (v.imp > 0 || v.eng > 0)) first = { y, m };
+      if (first !== null) last = { y, m };
+    }
+  }
+  return { first, last };
+}
+const XA = xaSpan();
+const XA_YEARS = XA.first ? Array.from({length: XA.last.y - XA.first.y + 1}, (_, i) => XA.first.y + i) : [];
+const xaFinalPartial = XA.last && XA.last.m < 11; // final year ends before December
+
+// Sum X metrics over months [0..upto] of a year (same-period comparison for the partial final year)
+function xaPeriodSum(yr, upto) {
+  let imp = 0, eng = 0, rn = 0, rd = 0, aud = null;
+  for (let m = 0; m <= upto; m++) {
+    const v = DATA.monthly[yr]?.[m]?.x;
+    if (!v) continue;
+    imp += v.imp || 0; eng += v.eng || 0;
+    if (v.rate != null) { const w = v.imp > 0 ? v.imp : 1; rn += v.rate * w; rd += w; }
+    if (v.aud != null) aud = v.aud;
+  }
+  return { imp, eng, rate: rd > 0 ? rn / rd : null, aud };
+}
+
+function xaYearLabel(yr) {
+  if (yr === XA.last?.y && xaFinalPartial) return `${yr} (${MONTHS_S[0]}\u2013${MONTHS_S[XA.last.m]})`;
+  if (yr === XA.first?.y && XA.first.m > 0) return `${yr} (${MONTHS_S[XA.first.m]}\u2013Dec)`;
+  return String(yr);
+}
+
+function renderXaCards() {
+  const yrs = XA_YEARS.slice().reverse();
+  let html = '<div class="cards">';
+  yrs.forEach(yr => {
+    const c = YR_COLORS[yr] || '#888';
+    const isFinal = yr === XA.last.y && xaFinalPartial;
+    const v = isFinal ? xaPeriodSum(yr, XA.last.m)[xaMetric] : (DATA.annual[yr]?.x?.[xaMetric] ?? null);
+    // Same-basis YoY: the partial final year is compared to the same months of the prior year
+    const prev = isFinal ? xaPeriodSum(yr-1, XA.last.m)[xaMetric] : (DATA.annual[yr-1]?.x?.[xaMetric] ?? null);
+    const prevLabel = isFinal ? `${MONTHS_S[0]}\u2013${MONTHS_S[XA.last.m]} ${yr-1}` : String(yr-1);
+    let chg = '';
+    const firstPartial = yr === XA.first.y && XA.first.m > 0;
+    if (v != null && prev != null && prev !== 0 && !firstPartial) {
+      const pct = (v-prev)/prev*100;
+      chg = `<div class="card-chg ${pct>=0?'up':'dn'}">${pct>=0?'↑':'↓'} ${pct>=0?'+':''}${pct.toFixed(1)}% vs ${prevLabel}</div>`;
+    }
+    html += `<div class="card" style="border-left-color:${c};border-top:2px solid rgba(218,201,155,.5)">
+      <div class="card-yr" style="color:${c}">${xaYearLabel(yr)}</div>
+      <div class="card-val">${v!=null?fmt(v,xaMetric):'—'}</div>
+      <div class="card-lbl">${METRIC_CARD[xaMetric]}${isFinal ? ' (through sunset)' : ''}</div>
+      ${chg}</div>`;
+  });
+  html += '</div>';
+  document.getElementById('xaCards').innerHTML = html;
+}
+
+function buildXaChart() {
+  if (!XA.first) return;
+  let labels = [], data = [];
+  if (xaGran === 'monthly') {
+    for (let y = XA.first.y; y <= XA.last.y; y++) {
+      const m0 = y === XA.first.y ? XA.first.m : 0, m1 = y === XA.last.y ? XA.last.m : 11;
+      for (let m = m0; m <= m1; m++) { labels.push(MONTHS_S[m]+' '+y); data.push(DATA.monthly[y]?.[m]?.x?.[xaMetric] ?? null); }
+    }
+  } else if (xaGran === 'quarterly') {
+    const q0 = Math.floor(XA.first.m/3)+1, q1 = Math.floor(XA.last.m/3)+1;
+    for (let y = XA.first.y; y <= XA.last.y; y++) {
+      for (let q = (y===XA.first.y?q0:1); q <= (y===XA.last.y?q1:4); q++) { labels.push('Q'+q+' '+y); data.push(DATA.quarterly[y]?.[q]?.x?.[xaMetric] ?? null); }
+    }
+  } else {
+    XA_YEARS.forEach(y => { labels.push(xaYearLabel(y)); data.push(DATA.annual[y]?.x?.[xaMetric] ?? null); });
+  }
+  const isBar = xaGran === 'annual', isRate = xaMetric === 'rate';
+  const titleMap = {imp:'Impressions',eng:'Engagements',rate:'Engagement Rate',clk:'Clicks',aud:'Audience'};
+  const granLabel = {monthly:'Monthly',quarterly:'Quarterly',annual:'Annual'};
+  document.getElementById('xaChartTitle').textContent = `X ${titleMap[xaMetric]} (${granLabel[xaGran]}), ${labels[0]} to ${labels[labels.length-1]}`;
+  if (xaChartObj) { xaChartObj.destroy(); xaChartObj = null; }
+  xaChartObj = new Chart(document.getElementById('xaChart').getContext('2d'), {
+    type: isBar ? 'bar' : 'line',
+    data: { labels, datasets: [{ label: 'X', data, borderColor: X_COLOR, backgroundColor: isBar ? X_COLOR+'cc' : X_COLOR+'15',
+      borderWidth: isBar ? 1.5 : 2.5, borderRadius: isBar ? 4 : 0, pointRadius: xaGran==='monthly'?2:5, pointHoverRadius: 6,
+      tension: xaGran==='quarterly'?.2:.35, spanGaps: false, fill: !isBar }] },
+    options: {
+      responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false },
+        tooltip: { callbacks: { label: c => c.parsed.y==null?null:` X: ${fmt(c.parsed.y, xaMetric)}` } } },
+      scales: {
+        x: { grid: { color:'rgba(64,64,65,0.05)' }, ticks: { color:'#999', font:{size:11}, autoSkip:true, maxTicksLimit: 18, maxRotation: 0 } },
+        y: { beginAtZero: true, grid: { color:'rgba(64,64,65,0.05)' },
+             ticks: { color:'#999', font:{size:11}, callback: v => isRate ? v+'%' : v>=1000?(v/1000).toFixed(0)+'K':v } }
+      }
+    }
+  });
+}
+
+function renderXaTable() {
+  const cols = [
+    { key:'imp',  label:'Impressions' }, { key:'eng', label:'Engagements' },
+    { key:'rate', label:'Eng. Rate' },   { key:'clk', label:'Clicks' },
+    { key:'aud', label:'Audience (period end)' },
+  ];
+  let html = `<div class="pt-grid"><table class="pt-table"><thead><tr><th>Year</th>${cols.map(c=>`<th>${c.label}</th>`).join('')}</tr></thead><tbody>`;
+  XA_YEARS.slice().reverse().forEach(yr => {
+    const v = DATA.annual[yr]?.x || {};
+    html += `<tr><td><div class="metric-lbl"><span class="metric-dot" style="background:${YR_COLORS[yr]||'#888'}"></span>${xaYearLabel(yr)}</div></td>` +
+      cols.map(c => `<td>${v[c.key]!=null?fmt(v[c.key],c.key):'<span class="null-val">—</span>'}</td>`).join('') + '</tr>';
+  });
+  html += '</tbody></table></div>';
+  document.getElementById('xaTable').innerHTML = html;
+}
+
+function buildXaCompChart() {
+  if (!CDATA || !CDATA.platforms.x) return;
+  const platData = CDATA.platforms.x;
+  const names = Object.keys(platData.orgs);
+  if (!names.length) return;
+  document.getElementById('xaCompPanel').style.display = '';
+  const orgObjs = names.map(n => platData.orgs[n]);
+  const { labels, minY, maxY, lastM } = compMonthAxis(orgObjs);
+  if (!labels.length) return;
+  const series = o => {
+    const out = [];
+    for (let y = minY; y <= maxY; y++) for (let m = 0; m <= (y===maxY?lastM:11); m++) {
+      const v = o.monthly[y]?.[m]; out.push(v == null ? null : (v[xaCompMetric] ?? null));
+    }
+    return out;
+  };
+  const peers = names.filter(n => n !== CDATA.fund);
+  const ordered = [...peers, ...(names.includes(CDATA.fund) ? [CDATA.fund] : [])];
+  const datasets = ordered.map(n => {
+    const isFund = n === CDATA.fund;
+    const c = isFund ? '#7E162D' : (COMP_PEER_COLORS[n] || COMP_OTHER_COLOR);
+    return { label: isFund ? 'The Fund' : n, data: series(platData.orgs[n]), borderColor: c, backgroundColor: c+'15',
+      borderWidth: isFund ? 3.5 : 2, pointRadius: isFund ? 3 : 0, pointHoverRadius: 5, tension: .3, spanGaps: false };
+  });
+  document.getElementById('xaCompTitle').textContent = `${XA_METRIC_LABELS[xaCompMetric]} on X — The Fund vs. Peers (Monthly)`;
+  if (xaCompChartObj) { xaCompChartObj.destroy(); xaCompChartObj = null; }
+  xaCompChartObj = new Chart(document.getElementById('xaCompChart').getContext('2d'), {
+    type: 'line', data: { labels, datasets },
+    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'nearest', intersect: false },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.parsed.y == null ? null : ` ${c.dataset.label}: ${fmt(c.parsed.y, 'imp')}` } } },
+      scales: { x: { grid: { color:'rgba(64,64,65,0.05)' }, ticks: { color:'#999', font:{size:11}, autoSkip:true, maxTicksLimit:16 } },
+                y: { beginAtZero: true, grid: { color:'rgba(64,64,65,0.05)' }, ticks: { color:'#999', font:{size:11}, callback: v => v>=1000?(v/1000).toFixed(0)+'K':v } } } }
+  });
+  const fundIn = names.includes(CDATA.fund);
+  document.getElementById('xaCompLegend').innerHTML =
+    (fundIn ? `<span class="litem"><span class="ldot" style="background:#7E162D"></span>The Fund</span>` : '') +
+    peers.map(n => `<span class="litem"><span class="ldot" style="background:${COMP_PEER_COLORS[n]||COMP_OTHER_COLOR}"></span>${n}</span>`).join('');
+  // Coverage caveat, computed from the data so it stays accurate
+  let fundEnd = '';
+  if (fundIn) {
+    const fm = platData.orgs[CDATA.fund].monthly; let ly = null, lm = null;
+    for (const y of Object.keys(fm).map(Number).sort((a,b)=>a-b)) fm[y].forEach((v,i) => { if (v) { ly = y; lm = i; } });
+    if (ly !== null) fundEnd = ` The Fund\u2019s line comes from an archived competitor export and runs through ${MONTHS_F[lm]} ${ly}.`;
+  }
+  document.getElementById('xaCompCaveat').innerHTML =
+    `<strong>Coverage:</strong> ${peers.length} peer handles tracked. Full-2024 history exists for The Fund and Hope Chicago only; the other three populate from July 2024, with follower tracking from December 2024.${fundEnd}`;
+}
+
+function buildXArchive() {
+  if (XA.first) {
+    document.getElementById('xaMeta').textContent =
+      `Archive covers ${MONTHS_F[XA.first.m]} ${XA.first.y} through ${MONTHS_F[XA.last.m]} ${XA.last.y} (Sprout profile data, last refreshed ${DATA.meta?.lastDate || ''}).`;
+  }
+  renderXaCards(); buildXaChart(); renderXaTable(); buildXaCompChart();
+  xaBuilt = true;
+}
+
+function xaSegInit(id, attr, cb) {
+  document.getElementById(id).querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.getElementById(id).querySelectorAll('button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active'); cb(btn.dataset[attr]);
+    });
+  });
+}
+xaSegInit('xaMetricSeg', 'm', v => { xaMetric = v; renderXaCards(); buildXaChart(); });
+xaSegInit('xaGranSeg',   'g', v => { xaGran = v; buildXaChart(); });
+xaSegInit('xaCompMetricSeg', 'cm', v => { xaCompMetric = v; buildXaCompChart(); });
+
+// View switching (charts in a hidden view are built on first show so Chart.js can size them)
+function showView(v) {
+  document.getElementById('view-main').style.display = v === 'main' ? 'flex' : 'none';
+  document.getElementById('view-xarchive').style.display = v === 'xarchive' ? 'flex' : 'none';
+  document.querySelectorAll('.vtab').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+  if (v === 'xarchive' && !xaBuilt) buildXArchive();
+  const hash = v === 'xarchive' ? '#x-archive' : '';
+  if (location.hash !== hash) history.replaceState(null, '', location.pathname + location.search + hash);
+}
+document.querySelectorAll('.vtab').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
+
+// ── WIRE UP ────────────────────────────────────────────────────────────────
+function segInit(id, attr, cb) {
+  document.getElementById(id).querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.getElementById(id).querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      cb(btn.dataset[attr]);
+      updateAll();
+    });
+  });
+}
+segInit('metricSeg',  'm', v => { metric   = v; if (v !== 'imp') impType = 'total'; });
+segInit('granSeg',    'g', v => { gran     = v; });
+segInit('viewSeg',    'v', v => { viewMode = v; });
+
+// Snapshot granularity buttons
+document.getElementById('snapGranSeg').querySelectorAll('button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.getElementById('snapGranSeg').querySelectorAll('button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    snapGran = btn.dataset.sg;
+    snaps = []; // clear existing snaps when granularity changes
+    renderSnaps();
+    renderSnapTable();
+  });
+});
+
+// Platform buttons — colored like year toggles
+document.querySelectorAll('.platbtn').forEach(btn => {
+  const p = btn.dataset.p;
+  const c = PLAT_COLORS[p];
+  btn.addEventListener('click', () => {
+    platform = p;
+    if (p !== 'fb') impType = 'total';
+    renderPlatToggles();
+    updateAll();
+  });
+  btn.addEventListener('mouseenter', () => {
+    if (platform !== p) { btn.style.borderColor = c; btn.style.color = c; }
+    else { btn.style.filter = 'brightness(0.85)'; }
+  });
+  btn.addEventListener('mouseleave', () => {
+    if (platform !== p) { btn.style.borderColor = 'rgba(64,64,65,0.15)'; btn.style.color = '#888'; }
+    btn.style.filter = '';
+  });
+});
+
+function updateAll() {
+  renderPlatToggles();
+  renderImpToggle();
+  renderCards();
+  buildChart();
+  renderSnapTable();
+  updateSnapMetricBadge();
+}
+
+// ── INIT ───────────────────────────────────────────────────────────────────
+// Data-check banner: settled months that a newer Sprout export revised by >25%
+(function renderDataWarnings() {
+  const ws = window.DASHBOARD_DATA?.meta?.dataWarnings || [];
+  const el = document.getElementById('dataWarnBanner');
+  if (!el || !ws.length) return;
+  const MN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const lbl = { imp: 'impressions', eng: 'engagements' };
+  const items = ws.map(w => {
+    const [y, m] = w.month.split('-').map(Number);
+    const ratio = w.before > 0 ? ` (${(w.after / w.before).toFixed(1)}x)` : '';
+    return `${w.network} ${lbl[w.metric] || w.metric}, ${MN[m - 1]} ${y}: ${fmt(w.before, 'imp')} &rarr; ${fmt(w.after, 'imp')}${ratio}`;
+  });
+  el.innerHTML = `<strong>&#9888; Data check:</strong> the latest Sprout export changed ${ws.length === 1 ? 'a past month' : ws.length + ' past month figures'} by more than 25%. Past months normally move only a few percent, so verify before using these figures: ${items.join('; ')}. If the change is real, add the month to <code>data/corrections/accepted_changes.csv</code> to clear this notice.`;
+  el.style.display = '';
+})();
+const _note = document.getElementById('lastDateNote');
+if (_note && window.DASHBOARD_DATA?.meta?.lastDate) {
+  _note.textContent = 'Data current through ' + window.DASHBOARD_DATA.meta.lastDate + '.';
+}
+renderYrToggles();
+renderPlatToggles();
+renderImpToggle();
+buildPtPeriodOptions();
+renderPeriodTable();
+renderSnaps();
+renderSnapTable();
+updateAll();
+if (CDATA) {
+  // LinkedIn arrives one export per month, so gaps are likely: default it to Per month.
+  compSegInit('compPlatSeg',   'cp', v => { compPlat = v; cmpA = cmpB = null; compBasis = v === 'li' ? 'perMonth' : 'total'; });
+  compSegInit('compMetricSeg', 'cm', v => { compMetric = v; });
+  compSegInit('compWinSeg',    'cw', v => { compWin = v; cmpA = cmpB = null; });
+  compSegInit('compBasisSeg',  'cb', v => { compBasis = v; });
+  document.getElementById('cmpA').addEventListener('change', e => { cmpA = e.target.value; buildCompChart(); });
+  document.getElementById('cmpB').addEventListener('change', e => { cmpB = e.target.value; buildCompChart(); });
+  document.getElementById('cmpSwap').addEventListener('click', () => { [cmpA, cmpB] = [cmpB, cmpA]; buildCompChart(); });
+  document.querySelectorAll('.cmp-presets button').forEach(b => b.addEventListener('click', () => cmpPreset(b.dataset.preset)));
+  buildCompChart();
+}
+if (location.hash === '#x-archive') showView('xarchive');
+</script>
+</body>
+</html>
