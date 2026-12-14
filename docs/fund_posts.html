@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>The Fund | Post Performance</title>
+  <script src="org_posts_data.js"></script>
+  <script src="influencer_data.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+  <style>
+  
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --maroon:#7E162D; --dark:#1a1a1a; --mid:#666; --light:#F0EDE7;
+      --white:#fff; --border:#E0DDD6;
+      --c2026:#9B4ECA; --c2025:#7E162D; --c2024:#185FA5; --c2023:#1D9E75;
+      --li-blue:#0A66C2; --x-dark:#14171A; --combined:#5B3FA6;
+      --font:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    }
+    body{font-family:var(--font);background:var(--light);color:var(--dark);min-height:100vh;font-size:14px}
+    a{color:var(--maroon);text-decoration:none} a:hover{text-decoration:underline}
+
+    /* Header */
+    header{background:var(--maroon);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+    .nav-back{display:inline-flex;align-items:center;gap:6px;color:rgba(255,255,255,.75);font-size:12px;transition:color .15s}
+    .nav-back:hover{color:#fff;text-decoration:none}
+    .nav-back svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+    .header-center h1{font-size:18px;font-weight:700;color:#fff;margin-top:.25rem}
+    .header-center p{font-size:12px;color:rgba(255,255,255,.65);margin-top:2px}
+    .hbadge{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:12px;font-weight:600;padding:5px 13px;border-radius:6px}
+
+    /* Layout */
+    main{max-width:1100px;margin:0 auto;padding:28px 20px 60px}
+
+    /* Panel — matched to org dashboard */
+    .panel{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:22px 24px;margin-bottom:18px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+
+    /* Platform tabs */
+    .platform-tabs{display:flex;background:var(--white);border:1px solid var(--border);border-radius:12px;padding:6px;margin-bottom:18px;box-shadow:0 1px 4px rgba(0,0,0,.05);gap:4px}
+    .ptab{flex:1;padding:9px 16px;border-radius:8px;border:none;background:transparent;color:var(--mid);font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;transition:all .18s}
+    .ptab:hover:not([class*="ptab-active"]){background:#f0ede7;color:var(--dark);transform:translateY(-1px);box-shadow:0 2px 6px rgba(0,0,0,.08)}
+    .ptab-active-li{background:var(--li-blue);color:#fff;box-shadow:0 2px 8px rgba(10,102,194,.35)}
+    .ptab-active-li:hover{background:#0858a8;color:#fff}
+    .ptab-active-x{background:#C0392B;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+    .ptab-active-x:hover{background:#1a1a1a;color:#fff}
+    .ptab-active-combined{background:var(--combined);color:#fff;box-shadow:0 2px 8px rgba(91,63,166,.35)}
+    .ptab-tag{font-size:10px;font-weight:600;padding:1px 7px;border-radius:10px;background:rgba(0,0,0,.06);color:var(--mid)}
+    [class*="ptab-active"] .ptab-tag{background:rgba(255,255,255,.22);color:#fff}
+    .sunset-banner{background:var(--white);border:1px solid var(--border);border-left:4px solid #C0392B;border-radius:0 12px 12px 0;padding:16px 20px;margin-bottom:18px;box-shadow:0 1px 4px rgba(0,0,0,.05);font-size:13px;line-height:1.55}
+    .sunset-banner h3{font-family:Georgia,serif;font-weight:normal;font-size:17px;color:#C0392B;margin-bottom:4px}
+    .sunset-banner p+p{margin-top:5px}
+    .sunset-banner .sb-meta{font-size:12px;color:var(--mid)}
+    .archive-divider{font-family:Georgia,serif;font-size:17px;color:var(--maroon);margin:26px 0 12px;padding-top:18px;border-top:1px solid var(--border)}
+    .ptab-active-combined:hover{background:#4a3190;color:#fff}
+
+    /* Profile hero */
+    .hero{display:flex;align-items:center;gap:20px}
+    .hero-avatar{width:56px;height:56px;border-radius:50%;background:var(--maroon);color:#fff;font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .hero-info h2{font-family:Georgia,serif;font-size:20px;color:var(--dark)}
+    .hero-info p{font-size:13px;color:var(--mid);margin-top:2px}
+    .hero-meta{display:flex;align-items:center;gap:8px;margin-top:9px;flex-wrap:wrap}
+    .hero-tag{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--border);border-radius:20px;padding:3px 10px;font-size:12px;color:var(--mid)}
+    .li-dot{width:7px;height:7px;border-radius:50%;background:var(--li-blue);display:inline-block}
+    .x-dot{width:7px;height:7px;border-radius:50%;background:var(--x-dark);display:inline-block}
+    .combined-dot{width:7px;height:7px;border-radius:50%;background:var(--combined);display:inline-block}
+    .data-tag{margin-left:auto;font-size:11px;color:#aaa;font-style:italic}
+
+    /* KPI cards — matched exactly to org dashboard */
+    .cards{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+    .card{background:var(--white);border:1px solid var(--border);border-left:4px solid transparent;border-radius:10px;padding:18px 20px;min-width:160px;flex:1;box-shadow:0 1px 4px rgba(0,0,0,.06);position:relative}
+    .card-yr{font-size:11px;font-weight:700;letter-spacing:.07em;margin-bottom:10px;text-transform:uppercase}
+    .card-val{font-size:28px;font-weight:700;color:var(--dark);line-height:1.05;font-family:Georgia,serif}
+    .card-lbl{font-size:12px;color:var(--mid);margin-top:5px;line-height:1.35}
+    .card-chg{font-size:11px;font-weight:600;margin-top:7px;display:flex;align-items:center;gap:3px}
+    .up{color:#1A7A4A} .dn{color:#C0392B}
+
+    /* Info note */
+    .note{background:#FBF8EE;border:1px solid #E8DFC0;border-radius:10px;padding:11px 15px;font-size:12px;color:#6B5B2E;margin-bottom:18px;display:flex;gap:8px;align-items:flex-start}
+
+    /* Chart */
+    .chart-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;flex-wrap:wrap;gap:10px}
+    .chart-title{font-family:Georgia,serif;font-size:16px;color:var(--dark);font-weight:400}
+    .chart-wrap{position:relative;height:270px}
+    .seg{display:flex;background:var(--light);border-radius:7px;border:1px solid var(--border);padding:2px;gap:2px}
+    .seg button{padding:4px 14px;border:none;background:transparent;border-radius:5px;font-size:13px;font-family:inherit;color:var(--mid);cursor:pointer;transition:all .12s}
+    .seg button.active{background:var(--maroon);color:#fff;font-weight:600}
+    .seg button:hover:not(.active){background:rgba(255,255,255,.65);color:var(--dark)}
+
+    /* Compare grid */
+    .compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+    .compare-card{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:18px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+    .compare-hdr{display:flex;align-items:center;gap:8px;font-family:Georgia,serif;font-size:15px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+    .stat-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f0ede7}
+    .stat-row:last-child{border-bottom:none}
+    .stat-name{font-size:12px;color:var(--mid)} .stat-val{font-size:13px;font-weight:600}
+
+    /* Section header */
+    .sec-title{font-family:Georgia,serif;font-size:17px;color:var(--maroon);margin-bottom:.25rem;font-weight:400}
+    .sec-desc{font-size:13px;color:var(--mid);margin-bottom:1rem;line-height:1.4}
+
+    /* Filters */
+    .filter-row{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;margin-bottom:1rem}
+    .filter-row label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mid)}
+    select{padding:6px 10px;border:1px solid var(--border);border-radius:7px;font-size:13px;font-family:inherit;color:var(--dark);background:var(--white);cursor:pointer}
+    select:focus{outline:none;border-color:var(--maroon);box-shadow:0 0 0 2px rgba(126,22,45,.1)}
+    .search-wrap{flex:1;min-width:180px;max-width:320px;position:relative}
+    .search-wrap input{width:100%;padding:6px 10px 6px 30px;border:1px solid var(--border);border-radius:7px;font-size:13px;font-family:inherit;color:var(--dark);background:var(--white)}
+    .search-wrap input:focus{outline:none;border-color:var(--maroon);box-shadow:0 0 0 2px rgba(126,22,45,.1)}
+    .search-icon{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--mid);pointer-events:none}
+    .results-count{font-size:12px;color:var(--mid);margin-left:auto}
+
+    /* Post cards */
+    .post-feed{display:flex;flex-direction:column;gap:.75rem}
+    .post-card{background:var(--white);border:1px solid var(--border);border-left:4px solid var(--maroon);border-radius:8px;overflow:hidden;transition:box-shadow .15s}
+    .post-card:hover{box-shadow:0 3px 12px rgba(0,0,0,.09)}
+    .post-header{display:flex;align-items:center;justify-content:space-between;padding:.75rem 1rem .5rem;gap:1rem;flex-wrap:wrap}
+    .post-date{font-size:12px;color:var(--mid);white-space:nowrap;font-weight:500}
+    .ctype-badge{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mid);background:var(--light);border:1px solid var(--border);padding:2px 7px;border-radius:10px}
+    .post-metrics{display:flex;gap:.5rem;flex-wrap:wrap}
+    .metric-pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--dark);background:var(--light);padding:3px 9px;border-radius:20px;border:1px solid var(--border)}
+    .metric-pill.highlight{background:#FEF9EC;border-color:#DAC99B;color:var(--maroon)}
+    .metric-pill svg{flex-shrink:0;opacity:.7}
+    .post-body{padding:.25rem 1rem .75rem}
+    .post-text{font-size:13.5px;line-height:1.6;color:var(--dark);white-space:pre-wrap;word-break:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+    .post-text.expanded{display:block;overflow:visible}
+    .post-footer{padding:.5rem 1rem .75rem;display:flex;align-items:center;justify-content:space-between;gap:.75rem;border-top:1px solid var(--border);background:rgba(247,245,242,.6)}
+    .expand-btn{background:none;border:none;cursor:pointer;font-size:12px;color:var(--maroon);font-family:inherit;font-weight:600;padding:0}
+    .expand-btn:hover{text-decoration:underline}
+    .view-link{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#0A66C2;font-weight:600;text-decoration:none}
+    .view-link:hover{text-decoration:underline}
+    .view-link-x{color:var(--x-dark)}
+    /* Pagination */
+    .pagination{display:flex;align-items:center;justify-content:center;gap:.5rem;margin-top:1rem;flex-wrap:wrap}
+    .page-btn{padding:5px 12px;border:1px solid var(--border);border-radius:7px;font-size:13px;font-family:inherit;cursor:pointer;background:var(--white);color:var(--mid);transition:all .12s}
+    .page-btn:hover:not(:disabled){border-color:var(--maroon);color:var(--maroon)}
+    .page-btn.active{background:var(--maroon);color:#fff;border-color:var(--maroon)}
+    .page-btn:disabled{opacity:.4;cursor:not-allowed}
+    .page-info{font-size:12px;color:var(--mid)}
+    .empty-state{text-align:center;color:var(--mid);font-size:13px;font-style:italic;padding:2.5rem 1rem;background:var(--light);border-radius:8px;border:1px dashed var(--border)}
+
+    footer{text-align:center;font-size:11px;color:#aaa;padding:1.5rem 1.5rem 2rem;border-top:1px solid var(--border);margin-top:12px}
+    @media(max-width:640px){.compare-grid{grid-template-columns:1fr}.cards{flex-direction:column}.card{min-width:0}header{padding:12px 16px}main{padding:18px 14px 48px}}
+    /* Fund Posts page additions */
+    :root{--fb-blue:#1877F2;--heather:#9B4ECA}
+    .ptab-active-fb{background:var(--fb-blue);color:#fff;box-shadow:0 2px 8px rgba(24,119,242,.35)}
+    .ptab-active-fb:hover{background:#1264d0;color:#fff}
+    .ptab-active-vs{background:var(--maroon);color:#fff;box-shadow:0 2px 8px rgba(126,22,45,.35)}
+    .ptab-active-vs:hover{background:#651124;color:#fff}
+    .card-sub{font-size:12px;color:var(--mid);margin-top:6px;line-height:1.5}
+    .card-sub b{color:var(--dark);font-weight:600}
+    .partial-tag{font-size:10px;font-weight:600;color:var(--mid);background:var(--light);border:1px solid var(--border);border-radius:10px;padding:1px 7px;margin-left:6px;letter-spacing:0;text-transform:none}
+    .bd-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+    .bd-table{width:100%;border-collapse:collapse;font-size:12.5px}
+    .bd-table th{text-align:right;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mid);padding:6px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
+    .bd-table th:first-child,.bd-table td:first-child{text-align:left}
+    .bd-table td{text-align:right;padding:6px 8px;border-bottom:1px solid #f0ede7;white-space:nowrap}
+    .bd-table td:first-child{white-space:normal}
+    .bd-table tr.small td{color:#aaa}
+    .bd-table tr.fund td:first-child{font-weight:600}
+    .bd-sub{font-family:Georgia,serif;font-size:14px;color:var(--dark);margin-bottom:6px}
+    .bd-foot{font-size:11px;color:var(--mid);margin-top:8px;line-height:1.45}
+    .tag-chip{font-size:10px;color:#6B5B2E;background:#FBF8EE;border:1px solid #E8DFC0;padding:1px 7px;border-radius:10px}
+    .ad-note{font-size:11px;color:var(--mid)}
+    .vs-table td.f,.vs-table th.f{color:var(--maroon)}
+    .vs-table td.h,.vs-table th.h{color:var(--heather)}
+    @media(max-width:760px){.bd-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <a href="index.html" class="nav-back">
+      <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      Back to Org Dashboard
+    </a>
+    <div class="header-center">
+      <h1>Fund Post Performance</h1>
+      <p>The Chicago Public Education Fund &mdash; post-level results</p>
+    </div>
+  </div>
+  <div class="hbadge" id="hbadge">LinkedIn</div>
+</header>
+
+<main>
+  <div class="panel">
+    <div class="hero">
+      <div class="hero-avatar" style="font-size:13px">CPEF</div>
+      <div class="hero-info">
+        <h2>The Chicago Public Education Fund</h2>
+        <p>Organization pages on LinkedIn and Facebook &middot; <a href="influencer.html">Heather&rsquo;s posts &rarr;</a></p>
+        <div class="hero-meta" id="heroMeta"></div>
+      </div>
+      <div class="data-tag" id="dataTag"></div>
+    </div>
+  </div>
+
+  <div class="platform-tabs">
+    <button class="ptab" id="tab-li" onclick="setTab('li')">LinkedIn</button>
+    <button class="ptab" id="tab-fb" onclick="setTab('fb')">Facebook</button>
+    <button class="ptab" id="tab-vs" onclick="setTab('vs')">The Fund vs. Heather <span class="ptab-tag">LinkedIn</span></button>
+  </div>
+
+  <div id="contentArea"></div>
+</main>
+
+<footer>Data sourced from Sprout Social Post Performance exports &mdash; The Chicago Public Education Fund &nbsp;&middot;&nbsp; <span id="footerNote"></span></footer>
+
+<script>
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+function fmtDate(s){const d=new Date(s+'T12:00:00');return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});}
+function fmtMonthYear(s){const d=new Date(s+'T12:00:00');return d.toLocaleDateString('en-US',{month:'short',year:'numeric'});}
+function fmtDateRange(a,b){return fmtMonthYear(a)+' – '+fmtMonthYear(b);}
+function fmtMonth(str){const[y,m]=str.split('-');const N=['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return N[parseInt(m)]+" '"+y.slice(2);}
+function fmt(n){if(n==null)return '—';if(Math.abs(n)>=1000)return(n/1000).toFixed(1).replace(/\.0$/,'')+'K';return String(Math.round(n*10)/10);}
+function fmtPct(n){return n==null?'—':n.toFixed(1)+'%';}
+function escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function escAttr(s){return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function median(a){if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2;}
+function sum(a,f){return a.reduce((t,p)=>t+(f(p)||0),0);}
+
+const YR_COLORS={'2022':'#888780','2023':'#1D9E75','2024':'#185FA5','2025':'#7E162D','2026':'#9B4ECA'};
+const NET={li:{name:'LinkedIn',color:'#0A66C2',clickLabel:'Clicks',clickNote:'LinkedIn counts any click on the post, the page name or the logo, not only link clicks.'},
+           fb:{name:'Facebook',color:'#1877F2',clickLabel:'Link clicks',clickNote:'Facebook link clicks are clicks on a link in the post. Photo opens and &ldquo;see more&rdquo; expansions are not included.'}};
+const PER_PAGE=20, MIN_N=5;
+
+// ─── Data ─────────────────────────────────────────────────────────────────────
+const ORG=window.ORG_POSTS_DATA||{posts:[],meta:{}};
+const FEEDS={
+  li:ORG.posts.filter(p=>p.network==='LinkedIn').sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time)),
+  fb:ORG.posts.filter(p=>p.network==='Facebook').sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time)),
+};
+const HEATHER_LI=((window.INFLUENCER_DATA||{}).posts||[]).filter(p=>p.network==='LinkedIn').map(p=>({
+  date:p.date, reactions:p.reactions, comments:p.comments, shares:p.shares, imp:p.imp,
+  eng:(p.reactions||0)+(p.comments||0)+(p.shares||0)
+}));
+
+// Post value on the chosen basis ('rcs' = reactions+comments+shares, 'rc' = reactions+comments)
+function engOf(p,basis){return basis==='rc'?(p.reactions||0)+(p.comments||0):(p.eng||0);}
+function rateOf(posts,basis){const w=posts.filter(p=>p.imp>0);const imp=sum(w,p=>p.imp);return imp>0?sum(w,p=>engOf(p,basis))/imp*100:null;}
+
+function yearStats(feed){
+  const map={};
+  feed.forEach(p=>{const y=p.date.slice(0,4);(map[y]=map[y]||[]).push(p);});
+  return Object.keys(map).sort().reverse().map(y=>{
+    const ps=map[y], first=ps.reduce((m,p)=>p.date<m?p.date:m,ps[0].date);
+    return {year:y,posts:ps.length,total:sum(ps,p=>p.eng),avg:sum(ps,p=>p.eng)/ps.length,med:median(ps.map(p=>p.eng)),
+            rate:rateOf(ps,'rcs'),imp:sum(ps,p=>p.imp),clicks:sum(ps,p=>p.linkClicks),
+            partialFrom:first.slice(5,7)!=='01'?first:null};
+  });
+}
+
+// ─── State ────────────────────────────────────────────────────────────────────
+let currentTab='li', chartMode='perPost', page=1, bdYear='all', vsBasis='rcs';
+let activeChart=null, vsChart=null;
+if(!window._expandedPosts) window._expandedPosts=new Set();
+
+// ─── Tabs ─────────────────────────────────────────────────────────────────────
+function setTab(tab){
+  currentTab=tab; page=1; bdYear='all'; chartMode='perPost';
+  if(activeChart){activeChart.destroy();activeChart=null;}
+  if(vsChart){vsChart.destroy();vsChart=null;}
+  ['li','fb','vs'].forEach(t=>{document.getElementById('tab-'+t).className='ptab'+(t===tab?' ptab-active-'+t:'');});
+  document.getElementById('hbadge').textContent=tab==='vs'?'The Fund vs. Heather':NET[tab].name;
+  const feed=tab==='vs'?FEEDS.li:FEEDS[tab];
+  document.getElementById('dataTag').textContent=feed.length?fmtDateRange(feed[feed.length-1].date,feed[0].date)+' · '+feed.length+' posts':'';
+  document.getElementById('heroMeta').innerHTML=['li','fb'].map(n=>{const f=FEEDS[n];return f.length?`<span class="hero-tag">${NET[n].name}: ${f.length} posts, ${fmtDateRange(f[f.length-1].date,f[0].date)}</span>`:'';}).join('');
+  document.getElementById('footerNote').textContent=ORG.meta.builtAt?'Built '+new Date(ORG.meta.builtAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'';
+  const hash=tab==='li'?'':(tab==='fb'?'#facebook':'#vs-heather');
+  if(location.hash!==hash) history.replaceState(null,'',location.pathname+location.search+hash);
+  const area=document.getElementById('contentArea');
+  if(!ORG.posts.length){area.innerHTML='<div class="panel"><div class="sec-desc" style="margin:0">No Fund post data is loaded. Upload a Sprout <strong>Post Performance</strong> export for The Fund&rsquo;s Facebook and LinkedIn profiles to <code>data/</code>.</div></div>';return;}
+  area.innerHTML=tab==='vs'?renderVs():renderNet(tab);
+  setTimeout(()=>{ if(tab==='vs'){drawVsChart();} else {drawChart();renderBreakdown();renderFeed();} },0);
+}
+
+// ─── Network tab ──────────────────────────────────────────────────────────────
+function renderNet(net){
+  const feed=FEEDS[net], ys=yearStats(feed), N=NET[net];
+  const cards=ys.map((y,i)=>{
+    const c=YR_COLORS[y.year]||'#888', prev=ys[i+1];
+    let chg='';
+    if(prev&&prev.avg>0&&!y.partialFrom&&!prev.partialFrom){const pct=(y.avg-prev.avg)/prev.avg*100;chg=`<div class="card-chg ${pct>=0?'up':'dn'}">${pct>=0?'↑':'↓'} ${Math.abs(pct).toFixed(1)}% vs ${prev.year}</div>`;}
+    const partial=y.partialFrom?`<span class="partial-tag">from ${fmtMonthYear(y.partialFrom)}</span>`:'';
+    return `<div class="card" style="border-left-color:${c}"><div class="card-yr" style="color:${c}">${y.year}${partial}</div>
+      <div class="card-val">${fmt(y.avg)}</div><div class="card-lbl">Avg engagements / post</div>${chg}
+      <div class="card-sub"><b>${y.posts}</b> posts &middot; <b>${fmt(y.total)}</b> engagements<br>Median <b>${fmt(y.med)}</b> &middot; Rate <b>${fmtPct(y.rate)}</b> &middot; ${N.clickLabel} <b>${fmt(y.clicks)}</b></div></div>`;
+  }).join('');
+  const years=ys.map(y=>y.year);
+  const types=[...new Set(feed.map(p=>p.contentType).filter(Boolean))].sort();
+  const tags=[...new Set(feed.flatMap(p=>p.tags||[]))].sort((a,b)=>a.localeCompare(b));
+  const sortClick=`<option value="clicks">Most ${N.clickLabel.toLowerCase()}</option>`;
+  return `
+  <div class="cards">${cards}</div>
+  <div class="note"><span style="font-size:14px;flex-shrink:0">ⓘ</span><span><strong>Engagements</strong> = reactions + comments + shares, the same basis as the org dashboard and Heather&rsquo;s page. Engagement is credited to the day each post went up, so monthly totals here differ slightly from the org dashboard, which counts engagement on the day it happened. Rate = engagements &divide; impressions for posts with impression data. ${N.clickNote}${net==='li'?' Sprout&rsquo;s LinkedIn post export includes original posts only, not reposts.':' Facebook &ldquo;Ad Post&rdquo; rows (ads that never appeared on the Page) are excluded.'} The first year on this page starts when Sprout&rsquo;s post history begins.</span></div>
+  <div class="panel">
+    <div class="chart-hdr"><div class="chart-title">Engagements per post over time</div>
+    <div class="seg" id="chartSeg">
+      <button class="active" onclick="switchChart('perPost')">Per Post</button>
+      <button onclick="switchChart('monthlyAvg')">Monthly Avg / Post</button>
+      <button onclick="switchChart('monthly')">Monthly Total</button>
+    </div></div>
+    <div class="chart-wrap"><canvas id="mainChart"></canvas></div>
+  </div>
+  <div class="panel">
+    <div class="chart-hdr"><div><div class="sec-title">What performs</div><div class="sec-desc" style="margin:0">Average and median engagements per post by format and by Sprout tag. Rows with fewer than ${MIN_N} posts are greyed out: too few to draw conclusions from.</div></div>
+      <div class="filter-row" style="margin:0"><label>Year</label><select id="bd-year" onchange="bdYear=this.value;renderBreakdown()"><option value="all">All years</option>${years.map(y=>`<option value="${y}">${y}</option>`).join('')}</select></div>
+    </div>
+    <div class="bd-grid"><div id="bd-type"></div><div id="bd-tag"></div></div>
+  </div>
+  <div class="panel">
+    <div class="sec-title">Post Feed</div>
+    <div class="sec-desc">Every post, newest first. Click &ldquo;Read more&rdquo; to expand the full text.</div>
+    <div class="filter-row">
+      <label>Year</label>
+      <select id="f-year" onchange="page=1;renderFeed()"><option value="all">All years</option>${years.map(y=>`<option value="${y}">${y}</option>`).join('')}</select>
+      <label>Format</label>
+      <select id="f-type" onchange="page=1;renderFeed()"><option value="all">All formats</option>${types.map(t=>`<option value="${escAttr(t)}">${escHtml(t)}</option>`).join('')}</select>
+      <label>Tag</label>
+      <select id="f-tag" onchange="page=1;renderFeed()"><option value="all">All tags</option><option value="__none">Untagged</option>${tags.map(t=>`<option value="${escAttr(t)}">${escHtml(t)}</option>`).join('')}</select>
+      <label>Sort by</label>
+      <select id="f-sort" onchange="page=1;renderFeed()"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="eng">Most engaged</option><option value="rate">Highest rate</option>${sortClick}</select>
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="f-search" placeholder="Search posts…" oninput="page=1;renderFeed()">
+      </div>
+      <span class="results-count" id="f-count"></span>
+    </div>
+    <div class="post-feed" id="feed"></div>
+    <div class="pagination" id="pages"></div>
+  </div>`;
+}
+
+function switchChart(mode){
+  chartMode=mode;
+  const s=document.getElementById('chartSeg');
+  if(s)[...s.children].forEach((b,i)=>b.className=(['perPost','monthlyAvg','monthly'][i]===mode)?'active':'');
+  if(activeChart){activeChart.destroy();activeChart=null;}
+  drawChart();
+}
+
+function monthlyOf(feed,valFn){
+  const map={};
+  feed.forEach(p=>{const k=p.date.slice(0,7);(map[k]=map[k]||{month:k,n:0,total:0});map[k].n++;map[k].total+=valFn(p);});
+  return Object.values(map).sort((a,b)=>a.month.localeCompare(b.month));
+}
+const TT={backgroundColor:'#fff',borderColor:'#E0DDD6',borderWidth:1,titleColor:'#1a1a1a',bodyColor:'#666',padding:10,titleFont:{size:12},bodyFont:{size:12}};
+const AX={grid:{color:'rgba(0,0,0,.05)'},ticks:{color:'#999',font:{size:10}},border:{color:'#E0DDD6'}};
+
+function drawChart(){
+  const canvas=document.getElementById('mainChart'); if(!canvas) return;
+  const feed=FEEDS[currentTab]; if(!feed.length) return;
+  if(chartMode==='perPost'){
+    const ds={};
+    [...feed].reverse().forEach(p=>{const y=p.date.slice(0,4);
+      if(!ds[y]) ds[y]={label:y,data:[],backgroundColor:(YR_COLORS[y]||'#999')+'cc',borderColor:YR_COLORS[y]||'#999',pointRadius:4,pointHoverRadius:7};
+      ds[y].data.push({x:p.date,y:p.eng||0,post:(p.post||'').slice(0,80)});});
+    activeChart=new Chart(canvas,{type:'scatter',data:{datasets:Object.values(ds)},options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,labels:{color:'#666',font:{size:11},boxWidth:10,padding:14}},
+        tooltip:{...TT,callbacks:{title:i=>fmtDate(i[0].raw.x),label:i=>[' '+i.raw.y+' engagements',' "'+i.raw.post+'…"']}}},
+      scales:{x:{...AX,type:'time',time:{unit:'month',tooltipFormat:'MMM yyyy',displayFormats:{month:"MMM ''yy"}},ticks:{...AX.ticks,maxTicksLimit:14}},y:AX}}});
+  } else {
+    const m=monthlyOf(feed,p=>p.eng||0), avg=chartMode==='monthlyAvg';
+    activeChart=new Chart(canvas,{type:'bar',data:{labels:m.map(x=>fmtMonth(x.month)),datasets:[{label:avg?'Avg engagements / post':'Total engagements',
+      data:m.map(x=>avg?Math.round(x.total/x.n*10)/10:x.total),backgroundColor:'rgba(126,22,45,.6)',borderColor:'#7E162D',borderWidth:1,borderRadius:4}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...TT,callbacks:{afterLabel:i=>' '+m[i.dataIndex].n+' posts'}}},scales:{x:AX,y:AX}}});
+  }
+}
+
+// ─── Breakdown ────────────────────────────────────────────────────────────────
+function groupTable(title,groups,net,firstCol){
+  const N=NET[net];
+  const rows=groups.map(([k,ps])=>({k,n:ps.length,avg:sum(ps,p=>p.eng)/ps.length,med:median(ps.map(p=>p.eng)),rate:rateOf(ps,'rcs'),clk:sum(ps,p=>p.linkClicks)/ps.length}))
+    .sort((a,b)=>(b.n>=MIN_N)-(a.n>=MIN_N)||b.avg-a.avg);
+  if(!rows.length) return `<div class="bd-sub">${title}</div><div class="empty-state">No posts in this period.</div>`;
+  return `<div class="bd-sub">${title}</div><table class="bd-table"><thead><tr><th>${firstCol}</th><th>Posts</th><th>Avg / post</th><th>Median</th><th>Rate</th><th>${N.clickLabel} / post</th></tr></thead><tbody>
+    ${rows.map(r=>`<tr class="${r.n<MIN_N?'small':''}"><td>${escHtml(r.k)}</td><td>${r.n}</td><td>${fmt(r.avg)}</td><td>${fmt(r.med)}</td><td>${fmtPct(r.rate)}</td><td>${fmt(r.clk)}</td></tr>`).join('')}
+  </tbody></table>`;
+}
+function renderBreakdown(){
+  const net=currentTab, feed=FEEDS[net].filter(p=>bdYear==='all'||p.date.startsWith(bdYear));
+  const byType={}, byTag={};
+  feed.forEach(p=>{(byType[p.contentType||'Unknown']=byType[p.contentType||'Unknown']||[]).push(p);(p.tags&&p.tags.length?p.tags:['(untagged)']).forEach(t=>(byTag[t]=byTag[t]||[]).push(p));});
+  const t=document.getElementById('bd-type'), g=document.getElementById('bd-tag'); if(!t||!g) return;
+  t.innerHTML=groupTable('By format',Object.entries(byType),net,'Format')+`<div class="bd-foot">Format is Sprout&rsquo;s content type. Topic and format often go together (for example, budget analysis tends to be text or documents), so a format gap is a lead to test, not proof that the format caused it.</div>`;
+  g.innerHTML=groupTable('By Sprout tag',Object.entries(byTag),net,'Tag')+`<div class="bd-foot">A post with several tags counts once under each. Untagged posts are grouped together.</div>`;
+}
+
+// ─── Feed ─────────────────────────────────────────────────────────────────────
+function renderFeed(){
+  const net=currentTab, N=NET[net], all=FEEDS[net];
+  const feedEl=document.getElementById('feed'), pagesEl=document.getElementById('pages'), countEl=document.getElementById('f-count'); if(!feedEl) return;
+  const year=document.getElementById('f-year').value, type=document.getElementById('f-type').value, tag=document.getElementById('f-tag').value;
+  const sort=document.getElementById('f-sort').value, q=document.getElementById('f-search').value.toLowerCase();
+  let ps=all.filter(p=>(year==='all'||p.date.startsWith(year))&&(type==='all'||p.contentType===type)&&
+    (tag==='all'||(tag==='__none'?!(p.tags&&p.tags.length):(p.tags||[]).includes(tag)))&&(!q||(p.post||'').toLowerCase().includes(q)));
+  const key=p=>p.date+p.time;
+  if(sort==='newest') ps.sort((a,b)=>key(b).localeCompare(key(a)));
+  else if(sort==='oldest') ps.sort((a,b)=>key(a).localeCompare(key(b)));
+  else if(sort==='eng') ps.sort((a,b)=>(b.eng||0)-(a.eng||0));
+  else if(sort==='rate') ps.sort((a,b)=>(b.rate??-1)-(a.rate??-1));
+  else if(sort==='clicks') ps.sort((a,b)=>(b.linkClicks||0)-(a.linkClicks||0));
+  const total=ps.length, pages=Math.ceil(total/PER_PAGE)||1; if(page>pages) page=pages;
+  const start=(page-1)*PER_PAGE, slice=ps.slice(start,start+PER_PAGE);
+  countEl.textContent=total===all.length?`${total} posts`:`${total} of ${all.length} posts`;
+  if(!slice.length){feedEl.innerHTML='<div class="empty-state">No posts match your filters.</div>';pagesEl.innerHTML='';return;}
+  feedEl.innerHTML=slice.map((p,i)=>{
+    const idx=start+i, uid=p.postId||p.link||(p.date+p.time), exp=window._expandedPosts.has(uid), text=p.post||'';
+    const pills=[`<span class="metric-pill highlight">${p.eng||0} eng</span>`];
+    if(p.reactions) pills.push(`<span class="metric-pill">👍 ${p.reactions}</span>`);
+    if(p.comments)  pills.push(`<span class="metric-pill">💬 ${p.comments}</span>`);
+    if(p.shares)    pills.push(`<span class="metric-pill">↺ ${p.shares}</span>`);
+    if(p.imp)       pills.push(`<span class="metric-pill">👁 ${p.imp.toLocaleString()}</span>`);
+    if(p.rate!=null) pills.push(`<span class="metric-pill">${p.rate.toFixed(1)}%</span>`);
+    if(p.linkClicks) pills.push(`<span class="metric-pill" title="${escAttr(N.clickLabel)}">🔗 ${p.linkClicks.toLocaleString()}</span>`);
+    const tags=(p.tags||[]).map(t=>`<span class="tag-chip">${escHtml(t)}</span>`).join(' ');
+    const reel=p.postType&&p.postType!=='Post'?`<span class="ctype-badge">${escHtml(p.postType)}</span>`:'';
+    const view=p.link?`<a class="view-link" href="${escAttr(p.link)}" target="_blank" rel="noopener">View on ${N.name} &rarr;</a>`:'<span></span>';
+    return `<div class="post-card" style="border-left-color:${YR_COLORS[p.date.slice(0,4)]||'#7E162D'}">
+      <div class="post-header"><div style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap"><span class="post-date">${fmtDate(p.date)}</span><span class="ctype-badge">${escHtml(p.contentType||'')}</span>${reel}${tags}</div>
+      <div class="post-metrics">${pills.join('')}</div></div>
+      <div class="post-body"><div class="post-text${exp?' expanded':''}" id="pt-${idx}">${escHtml(text)}</div></div>
+      <div class="post-footer">${text.length>200?`<button class="expand-btn" id="pb-${idx}" onclick="togglePost('${escAttr(uid)}',${idx})">${exp?'▲ Show less':'▼ Read more'}</button>`:'<span></span>'}${view}</div>
+    </div>`;
+  }).join('');
+  const btn=(p,l,dis,act)=>`<button class="page-btn${act?' active':''}" onclick="page=${p};renderFeed()" ${dis?'disabled':''}>${l}</button>`;
+  let h=btn(page-1,'← Prev',page<=1);
+  const s=Math.max(1,page-2), e=Math.min(pages,page+2);
+  if(s>1) h+=btn(1,1)+(s>2?'<span class="page-info">…</span>':'');
+  for(let i=s;i<=e;i++) h+=btn(i,i,false,i===page);
+  if(e<pages) h+=(e<pages-1?'<span class="page-info">…</span>':'')+btn(pages,pages);
+  h+=btn(page+1,'Next →',page>=pages)+`<span class="page-info">${start+1}–${Math.min(start+PER_PAGE,total)} of ${total}</span>`;
+  pagesEl.innerHTML=h;
+}
+function togglePost(uid,idx){
+  const t=document.getElementById('pt-'+idx), b=document.getElementById('pb-'+idx); if(!t) return;
+  const ex=t.classList.toggle('expanded'); if(b) b.textContent=ex?'▲ Show less':'▼ Read more';
+  ex?window._expandedPosts.add(uid):window._expandedPosts.delete(uid);
+}
+
+// ─── The Fund vs. Heather (LinkedIn) ──────────────────────────────────────────
+function vsStats(posts,basis){
+  const n=posts.length; if(!n) return null;
+  const vals=posts.map(p=>engOf(p,basis));
+  const withImp=posts.filter(p=>p.imp>0);
+  return {n,avg:vals.reduce((a,b)=>a+b,0)/n,med:median(vals),rate:rateOf(posts,basis),nImp:withImp.length};
+}
+function renderVs(){
+  const F=FEEDS.li, H=HEATHER_LI;
+  if(!H.length) return '<div class="panel"><div class="sec-desc" style="margin:0">Heather&rsquo;s LinkedIn data is not loaded, so this comparison is unavailable.</div></div>';
+  const years=[...new Set([...F,...H].map(p=>p.date.slice(0,4)))].sort().reverse();
+  const hImpStart=H.filter(p=>p.imp>0).map(p=>p.date).sort()[0]||null;
+  const rows=years.map(y=>{
+    const f=vsStats(F.filter(p=>p.date.startsWith(y)),vsBasis), h=vsStats(H.filter(p=>p.date.startsWith(y)),vsBasis);
+    const cell=(s,k,fn)=>s&&s[k]!=null?fn(s[k]):'—';
+    return `<tr><td>${y}</td>
+      <td class="f">${cell(f,'n',String)}</td><td class="f">${cell(f,'avg',fmt)}</td><td class="f">${cell(f,'med',fmt)}</td><td class="f">${cell(f,'rate',fmtPct)}</td>
+      <td class="h">${cell(h,'n',String)}</td><td class="h">${cell(h,'avg',fmt)}</td><td class="h">${cell(h,'med',fmt)}</td><td class="h">${h&&h.nImp?fmtPct(h.rate)+(h.nImp<h.n?` <span class="ad-note">(${h.nImp} posts)</span>`:''):'—'}</td></tr>`;
+  }).join('');
+  // Same-window rate comparison: posts from the month Heather's impression data starts
+  let sameWin='';
+  if(hImpStart){
+    const from=hImpStart.slice(0,7);
+    const fw=F.filter(p=>p.date.slice(0,7)>=from), hw=H.filter(p=>p.date.slice(0,7)>=from);
+    const fr=rateOf(fw,vsBasis), hr=rateOf(hw,vsBasis);
+    const fa=fw.length?sum(fw,p=>engOf(p,vsBasis))/fw.length:null, ha=hw.length?sum(hw,p=>engOf(p,vsBasis))/hw.length:null;
+    sameWin=`<div class="cards">
+      <div class="card" style="border-left-color:var(--maroon)"><div class="card-yr" style="color:var(--maroon)">The Fund &middot; since ${fmtMonthYear(hImpStart)}</div><div class="card-val">${fmtPct(fr)}</div><div class="card-lbl">Engagement rate</div><div class="card-sub"><b>${fw.length}</b> posts &middot; avg <b>${fmt(fa)}</b> / post</div></div>
+      <div class="card" style="border-left-color:var(--heather)"><div class="card-yr" style="color:var(--heather)">Heather &middot; since ${fmtMonthYear(hImpStart)}</div><div class="card-val">${fmtPct(hr)}</div><div class="card-lbl">Engagement rate</div><div class="card-sub"><b>${hw.length}</b> posts &middot; avg <b>${fmt(ha)}</b> / post</div></div>
+    </div>`;
+  }
+  return `
+  <div class="note"><span style="font-size:14px;flex-shrink:0">ⓘ</span><span>Both sides use LinkedIn post-level data on the same basis. Engagement rate is the fairest comparison because it adjusts for audience size, but Heather&rsquo;s impressions are only available from ${hImpStart?fmtMonthYear(hImpStart):'early 2026'}, so the cards below use that window for both. Per-post averages reflect audience size and posting mix, so read them as context. Heather&rsquo;s reposts are also only available from early 2026; switch to <strong>Reactions + comments</strong> for the strictest like-for-like view across all years. The Fund&rsquo;s export includes original posts only.</span></div>
+  <div class="panel" style="padding:14px 24px"><div class="filter-row" style="margin:0"><label>Basis</label>
+    <div class="seg" id="vsSeg"><button class="${vsBasis==='rcs'?'active':''}" onclick="setVsBasis('rcs')">Reactions + comments + reposts</button><button class="${vsBasis==='rc'?'active':''}" onclick="setVsBasis('rc')">Reactions + comments</button></div></div></div>
+  ${sameWin}
+  <div class="panel">
+    <div class="sec-title">Year by year</div>
+    <div class="sec-desc">Engagements per post and engagement rate for The Fund&rsquo;s LinkedIn page and Heather&rsquo;s personal profile. Rate uses only posts with impression data.</div>
+    <table class="bd-table vs-table"><thead><tr><th>Year</th><th class="f">Fund posts</th><th class="f">Avg / post</th><th class="f">Median</th><th class="f">Rate</th><th class="h">Heather posts</th><th class="h">Avg / post</th><th class="h">Median</th><th class="h">Rate</th></tr></thead><tbody>${rows}</tbody></table>
+  </div>
+  <div class="panel">
+    <div class="chart-hdr"><div class="chart-title">Average engagements per post, by month</div></div>
+    <div class="chart-wrap"><canvas id="vsChart"></canvas></div>
+  </div>`;
+}
+function setVsBasis(b){vsBasis=b;setTab('vs');}
+function drawVsChart(){
+  const c=document.getElementById('vsChart'); if(!c) return;
+  const fm=monthlyOf(FEEDS.li,p=>engOf(p,vsBasis)), hm=monthlyOf(HEATHER_LI,p=>engOf(p,vsBasis));
+  const months=[...new Set([...fm,...hm].map(m=>m.month))].sort();
+  const fM=Object.fromEntries(fm.map(m=>[m.month,m])), hM=Object.fromEntries(hm.map(m=>[m.month,m]));
+  const line=(label,map,color)=>({label,data:months.map(k=>map[k]?Math.round(map[k].total/map[k].n*10)/10:null),borderColor:color,backgroundColor:color,borderWidth:2.5,pointRadius:2,tension:.3,spanGaps:true});
+  vsChart=new Chart(c,{type:'line',data:{labels:months.map(fmtMonth),datasets:[line('The Fund (LinkedIn page)',fM,'#7E162D'),line('Heather (personal profile)',hM,'#9B4ECA')]},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:true,labels:{color:'#666',font:{size:11},boxWidth:12,padding:16}},tooltip:{...TT,callbacks:{afterLabel:i=>{const m=(i.datasetIndex?hM:fM)[months[i.dataIndex]];return m?' '+m.n+' posts':'';}}}},
+      scales:{x:AX,y:{...AX,beginAtZero:true}}}});
+}
+
+// ─── Boot ─────────────────────────────────────────────────────────────────────
+setTab(location.hash==='#facebook'?'fb':location.hash==='#vs-heather'?'vs':'li');
+</script>
+</body>
+</html>
