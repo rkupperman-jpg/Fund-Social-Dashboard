@@ -147,6 +147,14 @@
     .ptab-active-fb:hover{background:#1264d0;color:#fff}
     .ptab-active-vs{background:var(--maroon);color:#fff;box-shadow:0 2px 8px rgba(126,22,45,.35)}
     .ptab-active-vs:hover{background:#651124;color:#fff}
+    .ptab-active-camp{background:#B08A2E;color:#fff;box-shadow:0 2px 8px rgba(176,138,46,.35)}
+    .ptab-active-camp:hover{background:#94731f;color:#fff}
+    .camp-list{margin-top:10px;border-top:1px solid var(--border)}
+    .camp-list summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--maroon);padding:10px 0}
+    .camp-row{display:grid;grid-template-columns:92px 30px 52px 1fr 90px;gap:10px;align-items:baseline;font-size:12.5px;padding:5px 0;border-bottom:1px solid #f0ede7}
+    .camp-row .t{color:var(--dark);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .camp-row .via{font-size:10.5px;color:var(--mid)}
+    .net-badge{font-size:10px;font-weight:700;color:#fff;border-radius:4px;padding:1px 5px;text-align:center}
     .card-sub{font-size:12px;color:var(--mid);margin-top:6px;line-height:1.5}
     .card-sub b{color:var(--dark);font-weight:600}
     .partial-tag{font-size:10px;font-weight:600;color:var(--mid);background:var(--light);border:1px solid var(--border);border-radius:10px;padding:1px 7px;margin-left:6px;letter-spacing:0;text-transform:none}
@@ -199,6 +207,7 @@
   <div class="platform-tabs">
     <button class="ptab" id="tab-li" onclick="setTab('li')">LinkedIn</button>
     <button class="ptab" id="tab-fb" onclick="setTab('fb')">Facebook</button>
+    <button class="ptab" id="tab-camp" onclick="setTab('camp')">Campaigns <span class="ptab-tag">Year over year</span></button>
     <button class="ptab" id="tab-vs" onclick="setTab('vs')">The Fund vs. Heather <span class="ptab-tag">LinkedIn</span></button>
   </div>
 
@@ -253,7 +262,8 @@ function yearStats(feed){
 
 // ─── State ────────────────────────────────────────────────────────────────────
 let currentTab='li', chartMode='perPost', page=1, bdYear='all', vsBasis='rcs';
-let activeChart=null, vsChart=null;
+let activeChart=null, vsChart=null, campChart=null;
+let campName=null, campNet='both', campAcct='both';
 if(!window._expandedPosts) window._expandedPosts=new Set();
 
 // ─── Tabs ─────────────────────────────────────────────────────────────────────
@@ -261,18 +271,19 @@ function setTab(tab){
   currentTab=tab; page=1; bdYear='all'; chartMode='perPost';
   if(activeChart){activeChart.destroy();activeChart=null;}
   if(vsChart){vsChart.destroy();vsChart=null;}
-  ['li','fb','vs'].forEach(t=>{document.getElementById('tab-'+t).className='ptab'+(t===tab?' ptab-active-'+t:'');});
-  document.getElementById('hbadge').textContent=tab==='vs'?'The Fund vs. Heather':NET[tab].name;
-  const feed=tab==='vs'?FEEDS.li:FEEDS[tab];
+  if(campChart){campChart.destroy();campChart=null;}
+  ['li','fb','camp','vs'].forEach(t=>{document.getElementById('tab-'+t).className='ptab'+(t===tab?' ptab-active-'+t:'');});
+  document.getElementById('hbadge').textContent=tab==='vs'?'The Fund vs. Heather':tab==='camp'?'Campaigns':NET[tab].name;
+  const feed=(tab==='vs'||tab==='camp')?FEEDS.li:FEEDS[tab];
   document.getElementById('dataTag').textContent=feed.length?fmtDateRange(feed[feed.length-1].date,feed[0].date)+' · '+feed.length+' posts':'';
   document.getElementById('heroMeta').innerHTML=['li','fb'].map(n=>{const f=FEEDS[n];return f.length?`<span class="hero-tag">${NET[n].name}: ${f.length} posts, ${fmtDateRange(f[f.length-1].date,f[0].date)}</span>`:'';}).join('');
   document.getElementById('footerNote').textContent=ORG.meta.builtAt?'Built '+new Date(ORG.meta.builtAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'';
-  const hash=tab==='li'?'':(tab==='fb'?'#facebook':'#vs-heather');
+  const hash={li:'',fb:'#facebook',camp:'#campaigns',vs:'#vs-heather'}[tab];
   if(location.hash!==hash) history.replaceState(null,'',location.pathname+location.search+hash);
   const area=document.getElementById('contentArea');
   if(!ORG.posts.length){area.innerHTML='<div class="panel"><div class="sec-desc" style="margin:0">No Fund post data is loaded. Upload a Sprout <strong>Post Performance</strong> export for The Fund&rsquo;s Facebook and LinkedIn profiles to <code>data/</code>.</div></div>';return;}
-  area.innerHTML=tab==='vs'?renderVs():renderNet(tab);
-  setTimeout(()=>{ if(tab==='vs'){drawVsChart();} else {drawChart();renderBreakdown();renderFeed();} },0);
+  area.innerHTML=tab==='vs'?renderVs():tab==='camp'?renderCamp():renderNet(tab);
+  setTimeout(()=>{ if(tab==='vs'){drawVsChart();} else if(tab==='camp'){drawCampChart();} else {drawChart();renderBreakdown();renderFeed();} },0);
 }
 
 // ─── Network tab ──────────────────────────────────────────────────────────────
@@ -304,10 +315,10 @@ function renderNet(net){
     <div class="chart-wrap"><canvas id="mainChart"></canvas></div>
   </div>
   <div class="panel">
-    <div class="chart-hdr"><div><div class="sec-title">What performs</div><div class="sec-desc" style="margin:0">Average and median engagements per post by format and by Sprout tag. Rows with fewer than ${MIN_N} posts are greyed out: too few to draw conclusions from.</div></div>
+    <div class="chart-hdr"><div><div class="sec-title">What performs</div><div class="sec-desc" style="margin:0">Average and median engagements per post by format. Rows with fewer than ${MIN_N} posts are greyed out: too few to draw conclusions from. Campaign results are on the <a href="#campaigns" onclick="setTab('camp');return false">Campaigns tab</a>.</div></div>
       <div class="filter-row" style="margin:0"><label>Year</label><select id="bd-year" onchange="bdYear=this.value;renderBreakdown()"><option value="all">All years</option>${years.map(y=>`<option value="${y}">${y}</option>`).join('')}</select></div>
     </div>
-    <div class="bd-grid"><div id="bd-type"></div><div id="bd-tag"></div></div>
+    <div id="bd-type"></div>
   </div>
   <div class="panel">
     <div class="sec-title">Post Feed</div>
@@ -380,11 +391,10 @@ function groupTable(title,groups,net,firstCol){
 }
 function renderBreakdown(){
   const net=currentTab, feed=FEEDS[net].filter(p=>bdYear==='all'||p.date.startsWith(bdYear));
-  const byType={}, byTag={};
-  feed.forEach(p=>{(byType[p.contentType||'Unknown']=byType[p.contentType||'Unknown']||[]).push(p);(p.tags&&p.tags.length?p.tags:['(untagged)']).forEach(t=>(byTag[t]=byTag[t]||[]).push(p));});
-  const t=document.getElementById('bd-type'), g=document.getElementById('bd-tag'); if(!t||!g) return;
+  const byType={};
+  feed.forEach(p=>{(byType[p.contentType||'Unknown']=byType[p.contentType||'Unknown']||[]).push(p);});
+  const t=document.getElementById('bd-type'); if(!t) return;
   t.innerHTML=groupTable('By format',Object.entries(byType),net,'Format')+`<div class="bd-foot">Format is Sprout&rsquo;s content type. Topic and format often go together (for example, budget analysis tends to be text or documents), so a format gap is a lead to test, not proof that the format caused it.</div>`;
-  g.innerHTML=groupTable('By Sprout tag',Object.entries(byTag),net,'Tag')+`<div class="bd-foot">A post with several tags counts once under each. Untagged posts are grouped together.</div>`;
 }
 
 // ─── Feed ─────────────────────────────────────────────────────────────────────
@@ -437,6 +447,73 @@ function togglePost(uid,idx){
   const t=document.getElementById('pt-'+idx), b=document.getElementById('pb-'+idx); if(!t) return;
   const ex=t.classList.toggle('expanded'); if(b) b.textContent=ex?'▲ Show less':'▼ Read more';
   ex?window._expandedPosts.add(uid):window._expandedPosts.delete(uid);
+}
+
+// ─── Campaigns (year over year) ───────────────────────────────────────────────
+const CAMPS=(ORG.meta.campaigns||[]);
+const VIA={tag:'Sprout tag',file:'added in campaign file',copy:'copy of a campaign post on the other platform'};
+const CAMP_POOL=ORG.posts.map(p=>({...p,account:p.account||'fund'})).concat((ORG.heatherCampaignPosts||[]).map(p=>({...p,account:'heather'})));
+function campPosts(name,edition,net,acct){
+  acct=acct||campAcct;
+  return CAMP_POOL.filter(p=>(p.campaigns||[]).some(c=>c.campaign===name&&c.edition===edition)&&(net==='both'||p.network===(net==='li'?'LinkedIn':'Facebook'))&&(acct==='both'||p.account===acct))
+    .sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+}
+function daysBetween(a,b){return Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);}
+function renderCamp(){
+  if(!CAMPS.length) return `<div class="panel"><div class="sec-desc" style="margin:0">No campaigns found. Tag campaign posts in Sprout with the campaign name and year (for example &ldquo;CPS Budget 2027&rdquo;), or list them in the campaign file in <code>data/</code>.</div></div>`;
+  if(!campName||!CAMPS.find(c=>c.campaign===campName)) campName=(CAMPS.find(c=>/budget/i.test(c.campaign))||CAMPS[0]).campaign;
+  const C=CAMPS.find(c=>c.campaign===campName);
+  const eds=C.editions.map(e=>{
+    const ps=campPosts(campName,e.edition,campNet);
+    if(!ps.length) return {edition:e.edition,n:0};
+    const first=ps[0].date,last=ps[ps.length-1].date,span=daysBetween(first,last)+1;
+    return {edition:e.edition,n:ps.length,first,last,span,perWeek:ps.length/Math.max(1,span/7),total:sum(ps,p=>p.eng),avg:sum(ps,p=>p.eng)/ps.length,
+      med:median(ps.map(p=>p.eng)),rate:rateOf(ps,'rcs'),imp:sum(ps,p=>p.imp),clicks:sum(ps,p=>p.linkClicks),posts:ps,
+      fundN:ps.filter(p=>p.account==='fund').length,fundEng:sum(ps.filter(p=>p.account==='fund'),p=>p.eng),
+      hN:ps.filter(p=>p.account==='heather').length,hEng:sum(ps.filter(p=>p.account==='heather'),p=>p.eng),
+      nImp:ps.filter(p=>p.imp>0).length};
+  });
+  const pal=['#185FA5','#7E162D','#9B4ECA','#1D9E75','#B08A2E'];
+  const chg=(cur,prev,k)=>{if(!prev||!prev.n||!cur.n||!prev[k])return '';const pct=(cur[k]-prev[k])/prev[k]*100;return ` <span class="${pct>=0?'up':'dn'}" style="font-size:11px;font-weight:600">${pct>=0?'↑':'↓'}${Math.abs(pct).toFixed(0)}%</span>`;};
+  const cards=eds.map((e,i)=>{const c=pal[i%pal.length],prev=eds[i-1];
+    if(!e.n) return `<div class="card" style="border-left-color:${c}"><div class="card-yr" style="color:${c}">${escHtml(e.edition)}</div><div class="card-sub">No posts on this platform.</div></div>`;
+    return `<div class="card" style="border-left-color:${c}"><div class="card-yr" style="color:${c}">${escHtml(e.edition)}</div>
+      <div class="card-val">${fmt(e.total)}</div><div class="card-lbl">Total engagements${chg(e,prev,'total')}</div>
+      <div class="card-sub"><b>${e.n}</b> posts over <b>${e.span}</b> days (${fmtDate(e.first)} – ${fmtDate(e.last)})<br>
+      ${campAcct==='both'?`The Fund <b>${e.fundN}</b> posts, <b>${fmt(e.fundEng)}</b> eng &middot; Heather <b>${e.hN}</b> posts, <b>${fmt(e.hEng)}</b> eng<br>`:''}
+      Avg <b>${fmt(e.avg)}</b> / post${chg(e,prev,'avg')} &middot; Median <b>${fmt(e.med)}</b><br>
+      Rate <b>${fmtPct(e.rate)}</b> &middot; Impressions <b>${e.nImp?fmt(e.imp):'—'}</b>${e.nImp&&e.nImp<e.n?` <span class="ad-note">(${e.nImp} of ${e.n} posts have impression data)</span>`:''}${campAcct==='heather'?'':` &middot; ${campNet==='fb'?'Link clicks':'Clicks'} <b>${fmt(e.clicks)}</b>${campAcct==='both'?' (The Fund only)':''}`}</div></div>`;}).join('');
+  const lists=eds.filter(e=>e.n).map((e,i)=>`<details class="camp-list"><summary>${escHtml(e.edition)}: ${e.n} posts</summary>
+    ${e.posts.map(p=>{const via=(p.campaigns.find(c=>c.campaign===campName&&c.edition===e.edition)||{}).via;
+      return `<div class="camp-row"><span>${fmtDate(p.date)}</span><span class="net-badge" style="background:${p.account==='heather'?'#9B4ECA':p.network==='LinkedIn'?'#0A66C2':'#1877F2'}" title="${p.account==='heather'?'Heather, LinkedIn':'The Fund, '+p.network}">${p.account==='heather'?'HA':p.network==='LinkedIn'?'LI':'FB'}</span><span><b>${p.eng}</b> eng</span><span class="t" title="${escAttr((p.post||'').slice(0,300))}">${escHtml((p.post||'').replace(/\s+/g,' ').slice(0,140))}</span><span class="via">${p.link?`<a href="${escAttr(p.link)}" target="_blank" rel="noopener">view</a> · `:''}${via==='tag'?'tag':via==='file'?'added':'copy'}</span></div>`;}).join('')}
+  </details>`).join('');
+  const warn=(ORG.meta.campaignWarnings||[]).length?`<div class="note" style="border-color:#E8B4AE;background:#FBEAEA;color:#8A2A1F"><span>⚠</span><span>${ORG.meta.campaignWarnings.map(escHtml).join('<br>')}</span></div>`:'';
+  return `
+  <div class="panel" style="padding:14px 24px"><div class="filter-row" style="margin:0">
+    <label>Campaign</label><select onchange="campName=this.value;setTab('camp')">${CAMPS.map(c=>`<option value="${escAttr(c.campaign)}" ${c.campaign===campName?'selected':''}>${escHtml(c.campaign)} (${c.editions.map(e=>e.edition).join(', ')})</option>`).join('')}</select>
+    <label>Account</label><div class="seg">${[['both','The Fund + Heather'],['fund','The Fund'],['heather','Heather']].map(([k,l])=>`<button class="${campAcct===k?'active':''}" onclick="campAcct='${k}';if(campAcct==='heather')campNet='both';setTab('camp')">${l}</button>`).join('')}</div>
+    <label>Platform</label><div class="seg">${[['both','Both'],['li','LinkedIn'],['fb','Facebook']].map(([k,l])=>`<button class="${campNet===k?'active':''}" onclick="campNet='${k}';setTab('camp')">${l}</button>`).join('')}</div>
+  </div></div>
+  ${warn}
+  <div class="cards">${cards}</div>
+  <div class="note"><span style="font-size:14px;flex-shrink:0">ⓘ</span><span>Engagements = reactions + comments + shares. Arrows compare each edition with the one before it. Editions differ in length and number of posts, so compare <strong>avg per post</strong> and <strong>rate</strong> for quality, and totals for overall reach of the effort. Heather&rsquo;s LinkedIn posts count when they carry the campaign tag; her posts are LinkedIn only, her reposts are only available from early 2026, and click data is not available for her profile. A post joins a campaign through its Sprout tag (a tag ending in a year, like &ldquo;CPS Budget 2027&rdquo;, groups automatically), through the campaign file in <code>data/</code>, or as an identical copy of a campaign post on the other platform. Post lists below are labeled LI / FB for The Fund and HA for Heather. Check the post lists below for anything missing or misplaced.</span></div>
+  <div class="panel">
+    <div class="chart-hdr"><div class="chart-title">Cumulative engagements from each edition&rsquo;s first post</div></div>
+    <div class="chart-wrap"><canvas id="campChart"></canvas></div>
+    <div class="bd-foot">Each line starts on the day of that edition&rsquo;s first post, so editions launched in different months line up. Engagement is credited to the day each post went up.</div>
+  </div>
+  <div class="panel"><div class="sec-title">Posts in each edition</div>${lists}</div>`;
+}
+function drawCampChart(){
+  const cv=document.getElementById('campChart'); if(!cv||!campName) return;
+  const C=CAMPS.find(c=>c.campaign===campName); if(!C) return;
+  const pal=['#185FA5','#7E162D','#9B4ECA','#1D9E75','#B08A2E'];
+  const ds=C.editions.map((e,i)=>{const ps=campPosts(campName,e.edition,campNet); if(!ps.length) return null;
+    let cum=0; const pts=ps.map(p=>{cum+=p.eng||0;return {x:daysBetween(ps[0].date,p.date),y:cum};});
+    return {label:e.edition,data:pts,borderColor:pal[i%pal.length],backgroundColor:pal[i%pal.length],stepped:true,borderWidth:2.5,pointRadius:2};}).filter(Boolean);
+  campChart=new Chart(cv,{type:'line',data:{datasets:ds},options:{responsive:true,maintainAspectRatio:false,parsing:false,
+    plugins:{legend:{display:true,labels:{color:'#666',font:{size:11},boxWidth:12,padding:16}},tooltip:{...TT,callbacks:{title:i=>'Day '+i[0].parsed.x,label:i=>' '+i.dataset.label+': '+i.parsed.y+' engagements'}}},
+    scales:{x:{...AX,type:'linear',title:{display:true,text:'Days since first post',color:'#999',font:{size:11}}},y:{...AX,beginAtZero:true}}}});
 }
 
 // ─── The Fund vs. Heather (LinkedIn) ──────────────────────────────────────────
@@ -499,7 +576,7 @@ function drawVsChart(){
 }
 
 // ─── Boot ─────────────────────────────────────────────────────────────────────
-setTab(location.hash==='#facebook'?'fb':location.hash==='#vs-heather'?'vs':'li');
+setTab({'#facebook':'fb','#vs-heather':'vs','#campaigns':'camp'}[location.hash]||'li');
 </script>
 </body>
 </html>
