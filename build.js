@@ -6,6 +6,7 @@
  * by its columns and account names, and writes:
  *   ./docs/data.js              — org dashboard data (window.DASHBOARD_DATA)
  *   ./docs/influencer_data.js   — influencer dashboard data (window.INFLUENCER_DATA)
+ *   ./docs/org_posts_data.js    — Fund post-level data (window.ORG_POSTS_DATA), Fund Posts page
  *   ./docs/competitor_data.js   — competitor data (window.COMPETITOR_DATA)
  *
  * Usage:
@@ -523,8 +524,8 @@ function buildInfluencerData(allRows) {
 //   • Profile Performance  → Fund rows feed the org dashboard. Rows for any other
 //                            profile (e.g. Heather's profile export) are ignored,
 //                            so they can never overwrite Fund numbers.
-//   • Post Performance     → non-Fund profiles (Heather) feed the influencer page.
-//                            Fund post rows are logged but not used yet.
+//   • Post Performance     → non-Fund profiles (Heather) feed the influencer page;
+//                            Fund rows (Facebook + LinkedIn) feed the Fund Posts page.
 //   • Facebook Pages       → paid views for the Facebook organic/paid split.
 //   • Competitor Performance → competitor dashboard (Facebook + X peers).
 //   • LinkedIn native Competitors exports (.xlsx) → LinkedIn peer data.
@@ -792,7 +793,7 @@ if (postFiles.length > 0) {
   for (const df of postFiles) {
     const inf  = df.rows.filter(r => !isOrgProfile(r['Profile']));
     const fund = df.rows.length - inf.length;
-    console.log(`  ${df.rel}  (${inf.length} influencer rows${fund ? `; ${fund} Fund post rows not used yet` : ''})`);
+    console.log(`  ${df.rel}  (${inf.length} influencer rows${fund ? `; ${fund} Fund post rows → Fund Posts page` : ''})`);
     infRows = infRows.concat(inf);
   }
 
@@ -814,6 +815,84 @@ window.INFLUENCER_DATA = ${JSON.stringify(infData)};
   }
 } else {
   console.log('\n── No Post Performance exports found — skipping influencer data ──');
+}
+
+// ── Build Fund post data (Fund Posts page) ────────────────────────────────────
+// Post Performance rows for The Fund's own profiles (Facebook + LinkedIn) feed
+// docs/org_posts_data.js (window.ORG_POSTS_DATA), shown on docs/fund_posts.html.
+// Engagements use the same basis as the org dashboard and Heather's page:
+// reactions + comments + shares. Clicks are kept separately:
+//   • linkClicks = Sprout "Post Link Clicks". On Facebook these are true link
+//     clicks; on LinkedIn Sprout puts LinkedIn's all-clicks figure here (any
+//     click on the post, page name or logo).
+//   • otherClicks = "Other Post Clicks" (Facebook photo opens, "see more", etc.).
+// Sprout "Ad Post" rows (Facebook dark/ad posts) carry no organic metrics and
+// are not posts on the Page, so they are excluded. Rows for X are skipped (X is
+// sunset; the org X history lives in the X Archive tab). Duplicates across
+// overlapping exports are resolved by Post ID, newest export wins.
+const orgPostsOutFile = path.join(__dirname, 'docs', 'org_posts_data.js');
+function buildOrgPostsData(rows) {
+  const posts = [];
+  let skippedAds = 0, skippedOther = 0;
+  for (const row of rows) {
+    const net = row['Network'] || '';
+    if (net !== 'Facebook' && net !== 'LinkedIn') { skippedOther++; continue; }
+    if (/^ad post$/i.test(String(row['Post Type'] || '').trim())) { skippedAds++; continue; }
+    const m = String(row['Date'] || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})\s*([ap]m))?/i);
+    if (!m) continue;
+    let hh = m[4] ? parseInt(m[4]) % 12 : 0;
+    if (m[6] && m[6].toLowerCase() === 'pm') hh += 12;
+    const d = new Date(parseInt(m[3]), parseInt(m[1]) - 1, parseInt(m[2]));
+    if (isNaN(d.getTime())) continue;
+    const reactions = num(row['Reactions']), comments = num(row['Comments']), shares = num(row['Shares']);
+    const imp = num(row['Impressions']);
+    const eng = (reactions ?? 0) + (comments ?? 0) + (shares ?? 0);
+    const tags = String(row['Tags'] || '').split(',').map(t => t.trim()).filter(Boolean);
+    posts.push({
+      date: fmtISO(d), time: `${String(hh).padStart(2, '0')}:${m[5] || '00'}`,
+      postId: row['Post ID'] || '', network: net,
+      postType: row['Post Type'] || '', contentType: row['Content Type'] || '',
+      post: row['Post'] || '', link: row['Link'] || '',
+      imp, reach: num(row['Reach']),
+      reactions, comments, shares, eng,
+      rate: imp > 0 ? +(eng / imp * 100).toFixed(2) : null,
+      linkClicks: num(row['Post Link Clicks']), otherClicks: num(row['Other Post Clicks']),
+      videoViews: num(row['Video Views']),
+      tags,
+    });
+  }
+  const seen = new Map();
+  for (const p of posts) seen.set(p.postId || p.link || p.date + p.time + p.post.slice(0, 30), p);
+  const deduped = [...seen.values()].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  if (!deduped.length) return null;
+  const byNet = {};
+  for (const p of deduped) {
+    const b = byNet[p.network] || (byNet[p.network] = { posts: 0, firstDate: p.date, lastDate: p.date });
+    b.posts++; b.lastDate = p.date;
+  }
+  return {
+    posts: deduped,
+    meta: { builtAt: new Date().toISOString(), engBasis: ENG_BASIS, networks: byNet,
+            totalPosts: deduped.length, skippedAdPosts: skippedAds, skippedOtherNetworks: skippedOther },
+  };
+}
+{
+  const fundPostRows = [];
+  for (const df of filesOfKind('posts')) fundPostRows.push(...df.rows.filter(r => isOrgProfile(r['Profile'])));
+  const orgPosts = fundPostRows.length ? buildOrgPostsData(fundPostRows) : null;
+  if (orgPosts) {
+    console.log(`\n── Fund post data ──`);
+    for (const [n, b] of Object.entries(orgPosts.meta.networks)) console.log(`  ${n}: ${b.posts} posts, ${b.firstDate} → ${b.lastDate}`);
+    if (orgPosts.meta.skippedAdPosts) console.log(`  ${orgPosts.meta.skippedAdPosts} Facebook "Ad Post" rows excluded (no organic metrics)`);
+    const out = `// Auto-generated by build.js — do not edit manually.
+// Built: ${orgPosts.meta.builtAt}
+window.ORG_POSTS_DATA = ${JSON.stringify(orgPosts)};
+`;
+    fs.writeFileSync(orgPostsOutFile, out, 'utf8');
+    console.log(`✓ Written ${orgPostsOutFile} (${(out.length/1024).toFixed(1)} KB)`);
+  } else {
+    console.log('\n── No Fund Post Performance rows found — skipping org_posts_data.js ──');
+  }
 }
  
 // ═══════════════════════════════════════════════════════════════════════════════
