@@ -570,6 +570,7 @@ function parseRowDate(s) {
 
 function classifyCsv(headers) {
   const has = h => headers.includes(h);
+  if (has('Campaign') && has('Edition'))                                           return 'campaigns';
   if (has('Facebook Page') && has('Organic Views') && has('Paid Views'))           return 'fbPages';
   if (has('Public Engagements') && has('Audience') && has('Date') && !has('Post ID')) return 'compPerf';
   if (has('Post ID') && has('Public Engagements') && !has('Impressions'))          return 'compPosts';
@@ -583,7 +584,8 @@ function classifyCsv(headers) {
 const KIND_LABELS = {
   profile: 'Profile Performance', posts: 'Post Performance', fbPages: 'Facebook Pages',
   compPerf: 'Competitor Performance', compPosts: 'Competitor Posts (not used)',
-  liCompCsv: 'LinkedIn competitor CSV', unknown: 'unrecognized — skipped',
+  liCompCsv: 'LinkedIn competitor CSV', campaigns: 'Campaign list (Fund Posts page)',
+  unknown: 'unrecognized — skipped',
 };
 
 console.log('\n── Discovering data files under ./data/ ──');
@@ -783,18 +785,20 @@ window.DASHBOARD_DATA = ${JSON.stringify(orgData)};
 fs.writeFileSync(orgOutFile, orgOutput, 'utf8');
 console.log(`✓ Written ${orgOutFile} (${(orgOutput.length/1024).toFixed(1)} KB)`);
 
+let allInfluencerRows = [];
 // ── Build influencer data ─────────────────────────────────────────────────────
 // Post Performance rows for non-Fund profiles (Heather today; any future
 // influencer profiles automatically). Fund post rows are skipped here.
 const postFiles = filesOfKind('posts');
 if (postFiles.length > 0) {
   console.log(`\n── Influencer data (${postFiles.length} Post Performance file(s), oldest→newest) ──`);
-  let infRows = [];
+  let infRows = [];  // also used for the Campaigns tab (Heather's tagged posts)
   for (const df of postFiles) {
     const inf  = df.rows.filter(r => !isOrgProfile(r['Profile']));
     const fund = df.rows.length - inf.length;
     console.log(`  ${df.rel}  (${inf.length} influencer rows${fund ? `; ${fund} Fund post rows → Fund Posts page` : ''})`);
     infRows = infRows.concat(inf);
+    allInfluencerRows = allInfluencerRows.concat(inf);
   }
 
   const infData = buildInfluencerData(infRows);
@@ -831,13 +835,109 @@ window.INFLUENCER_DATA = ${JSON.stringify(infData)};
 // sunset; the org X history lives in the X Archive tab). Duplicates across
 // overlapping exports are resolved by Post ID, newest export wins.
 const orgPostsOutFile = path.join(__dirname, 'docs', 'org_posts_data.js');
-function buildOrgPostsData(rows) {
+
+// ── Campaigns (Fund Posts page → Campaigns tab) ──
+// A campaign is a recurring effort (e.g. "CPS Budget") with one edition per
+// year (2025, 2026, …). A post joins a campaign edition in three ways:
+//   1. Sprout tag. A tag that ends or starts with a year is grouped
+//      automatically: "CPS Budget 2025" and "CPS Budget 2026" become editions
+//      2025 and 2026 of "CPS Budget", so tagging 2027 posts "CPS Budget 2027"
+//      is all a new edition needs. Tags without a year (e.g. "Optimal Time LI")
+//      are not campaigns unless listed in the campaign file.
+//   2. The campaign file: any CSV under data/ with columns
+//        Campaign, Edition, Sprout tag, Post link, Include
+//      A row with "Sprout tag" filled maps that tag to a campaign/edition
+//      (use this when names differ, e.g. "2024 AP Campaign" and
+//      "2025 AP Appreciation"). A row with "Post link" filled adds that post
+//      (Include = yes) or removes it (Include = no) — for posts that were
+//      never tagged or were tagged by mistake.
+//   3. Cross-posts. When a campaign post was published word for word on the
+//      other platform within 2 days by the same account, the copy joins the
+//      same edition (in 2025 the budget tag was applied on LinkedIn only).
+//      A "no" row in the file overrides this.
+// Heather's LinkedIn posts are included (she carries the same campaign tags);
+// each post records its account ('fund' or 'heather').
+function assignCampaigns(posts, campaignRows) {
+  const warnings = [];
+  const yes = v => /^(y|yes|true|1|include|add)$/i.test(String(v || '').trim());
+  const no  = v => /^(n|no|false|0|exclude|remove)$/i.test(String(v || '').trim());
+  const normLink = u => String(u || '').trim().replace(/[?#].*$/, '').replace(/\/+$/, '').toLowerCase();
+  const key = (c, e) => `${c}\u0000${e}`;
+  const tagMap = {}, adds = [], removes = new Set();
+  for (const r of campaignRows) {
+    const c = String(r['Campaign'] || '').trim(), e = String(r['Edition'] || '').trim();
+    const tag = String(r['Sprout tag'] || '').trim(), link = String(r['Post link'] || '').trim();
+    if (!c || !e) continue;
+    if (tag) tagMap[tag.toLowerCase()] = { campaign: c, edition: e };
+    if (link) {
+      if (no(r['Include'])) removes.add(key(c, e) + '\u0000' + normLink(link));
+      else adds.push({ campaign: c, edition: e, link: normLink(link), raw: link });
+    }
+  }
+  const autoEdition = tag => {
+    let m = tag.match(/^(.*?)[\s\-–:]+((?:19|20)\d\d(?:[-–\/]\d{2,4})?)$/);
+    if (m && m[1].trim()) return { campaign: m[1].trim(), edition: m[2] };
+    m = tag.match(/^((?:19|20)\d\d(?:[-–\/]\d{2,4})?)[\s\-–:]+(.+)$/);
+    if (m && m[2].trim()) return { campaign: m[2].trim(), edition: m[1] };
+    return null;
+  };
+  const byLink = new Map();
+  for (const p of posts) { if (p.link) byLink.set(normLink(p.link), p); if (p.postId) byLink.set(String(p.postId).toLowerCase(), p); }
+  const member = new Map(); // post -> Map(key -> {campaign, edition, via})
+  const add = (p, c, e, via) => {
+    if (!member.has(p)) member.set(p, new Map());
+    const m = member.get(p), k = key(c, e);
+    if (!m.has(k)) m.set(k, { campaign: c, edition: e, via });
+  };
+  for (const p of posts) for (const t of p.tags || []) {
+    const ce = tagMap[t.toLowerCase()] || autoEdition(t);
+    if (ce) add(p, ce.campaign, ce.edition, 'tag');
+  }
+  for (const a of adds) {
+    const p = byLink.get(a.link);
+    if (p) add(p, a.campaign, a.edition, 'file');
+    else warnings.push(`Campaign file: no post found for link ${a.raw} (${a.campaign} ${a.edition})`);
+  }
+  // Cross-posts: identical text on the other platform within 2 days
+  const words = s => new Set(String(s || '').toLowerCase().replace(/https?:\/\/\S+/g, ' ').replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean));
+  const wordCache = new Map(); const W = p => { if (!wordCache.has(p)) wordCache.set(p, words(p.post)); return wordCache.get(p); };
+  const sameText = (a, b) => { const A = W(a), B = W(b); if (A.size < 8 || B.size < 8) return false;
+    let i = 0; for (const w of A) if (B.has(w)) i++; return i / Math.min(A.size, B.size) >= 0.9; };
+  const dayGap = (a, b) => Math.abs(new Date(a.date) - new Date(b.date)) / 864e5;
+  for (const [p, m] of [...member.entries()]) {
+    for (const ce of [...m.values()]) {
+      for (const q of posts) {
+        if (q.account !== p.account || q.network === p.network || dayGap(p, q) > 2 || !sameText(p, q)) continue;
+        add(q, ce.campaign, ce.edition, 'copy');
+      }
+    }
+  }
+  // Removals last
+  const summary = {};
+  for (const p of posts) {
+    const m = member.get(p);
+    const list = m ? [...m.values()].filter(ce => !removes.has(key(ce.campaign, ce.edition) + '\u0000' + normLink(p.link)) &&
+                                                  !removes.has(key(ce.campaign, ce.edition) + '\u0000' + String(p.postId).toLowerCase())) : [];
+    if (list.length) p.campaigns = list;
+    for (const ce of list) {
+      const s = summary[ce.campaign] || (summary[ce.campaign] = {});
+      const ed = s[ce.edition] || (s[ce.edition] = { edition: ce.edition, posts: 0, fund: 0, heather: 0, tag: 0, file: 0, copy: 0, firstDate: p.date, lastDate: p.date });
+      ed.posts++; ed[ce.via]++; ed[p.account || 'fund']++; if (p.date < ed.firstDate) ed.firstDate = p.date; if (p.date > ed.lastDate) ed.lastDate = p.date;
+    }
+  }
+  const campaigns = Object.entries(summary).map(([campaign, eds]) => ({
+    campaign, editions: Object.values(eds).sort((a, b) => a.firstDate.localeCompare(b.firstDate)),
+  })).sort((a, b) => b.editions.length - a.editions.length || a.campaign.localeCompare(b.campaign));
+  return { campaigns, warnings };
+}
+function buildOrgPostsData(rows, campaignRows, heatherRows = []) {
   const posts = [];
   let skippedAds = 0, skippedOther = 0;
   for (const row of rows) {
     const net = row['Network'] || '';
     if (net !== 'Facebook' && net !== 'LinkedIn') { skippedOther++; continue; }
     if (/^ad post$/i.test(String(row['Post Type'] || '').trim())) { skippedAds++; continue; }
+    const account = row.__account || 'fund';
     const m = String(row['Date'] || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})\s*([ap]m))?/i);
     if (!m) continue;
     let hh = m[4] ? parseInt(m[4]) % 12 : 0;
@@ -849,7 +949,7 @@ function buildOrgPostsData(rows) {
     const eng = (reactions ?? 0) + (comments ?? 0) + (shares ?? 0);
     const tags = String(row['Tags'] || '').split(',').map(t => t.trim()).filter(Boolean);
     posts.push({
-      date: fmtISO(d), time: `${String(hh).padStart(2, '0')}:${m[5] || '00'}`,
+      account, date: fmtISO(d), time: `${String(hh).padStart(2, '0')}:${m[5] || '00'}`,
       postId: row['Post ID'] || '', network: net,
       postType: row['Post Type'] || '', contentType: row['Content Type'] || '',
       post: row['Post'] || '', link: row['Link'] || '',
@@ -865,6 +965,31 @@ function buildOrgPostsData(rows) {
   for (const p of posts) seen.set(p.postId || p.link || p.date + p.time + p.post.slice(0, 30), p);
   const deduped = [...seen.values()].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   if (!deduped.length) return null;
+  // Heather's LinkedIn posts take part in campaigns too (her posts carry the
+  // same Sprout campaign tags). They are parsed the same way, kept separate
+  // from The Fund's posts, and only campaign posts are written out.
+  const heather = [];
+  for (const r of heatherRows) if (r['Network'] === 'LinkedIn') heather.push({ ...r, __account: 'heather' });
+  const hParsed = heather.length ? (() => {
+    const tmp = [];
+    for (const row of heather) {
+      const m = String(row['Date'] || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})\s*([ap]m))?/i);
+      if (!m) continue;
+      let hh = m[4] ? parseInt(m[4]) % 12 : 0; if (m[6] && m[6].toLowerCase() === 'pm') hh += 12;
+      const d = new Date(parseInt(m[3]), parseInt(m[1]) - 1, parseInt(m[2]));
+      const reactions = num(row['Reactions']), comments = num(row['Comments']), shares = num(row['Shares']), imp = num(row['Impressions']);
+      const eng = (reactions ?? 0) + (comments ?? 0) + (shares ?? 0);
+      tmp.push({ account: 'heather', date: fmtISO(d), time: `${String(hh).padStart(2, '0')}:${m[5] || '00'}`,
+        postId: row['Post ID'] || '', network: 'LinkedIn', postType: row['Post Type'] || '', contentType: row['Content Type'] || '',
+        post: row['Post'] || '', link: row['Link'] || '', imp, reach: num(row['Reach']), reactions, comments, shares, eng,
+        rate: imp > 0 ? +(eng / imp * 100).toFixed(2) : null, linkClicks: null, otherClicks: null, videoViews: num(row['Video Views']),
+        tags: String(row['Tags'] || '').split(',').map(t => t.trim()).filter(Boolean) });
+    }
+    const hs = new Map(); for (const p of tmp) hs.set(p.postId || p.link || p.date + p.time, p);
+    return [...hs.values()].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  })() : [];
+  const campaignInfo = assignCampaigns(deduped.concat(hParsed), campaignRows);
+  const heatherCampaignPosts = hParsed.filter(p => p.campaigns);
   const byNet = {};
   for (const p of deduped) {
     const b = byNet[p.network] || (byNet[p.network] = { posts: 0, firstDate: p.date, lastDate: p.date });
@@ -872,18 +997,24 @@ function buildOrgPostsData(rows) {
   }
   return {
     posts: deduped,
+    heatherCampaignPosts,
     meta: { builtAt: new Date().toISOString(), engBasis: ENG_BASIS, networks: byNet,
-            totalPosts: deduped.length, skippedAdPosts: skippedAds, skippedOtherNetworks: skippedOther },
+            totalPosts: deduped.length, skippedAdPosts: skippedAds, skippedOtherNetworks: skippedOther,
+            campaigns: campaignInfo.campaigns, campaignWarnings: campaignInfo.warnings },
   };
 }
 {
   const fundPostRows = [];
   for (const df of filesOfKind('posts')) fundPostRows.push(...df.rows.filter(r => isOrgProfile(r['Profile'])));
-  const orgPosts = fundPostRows.length ? buildOrgPostsData(fundPostRows) : null;
+  const campaignRows = filesOfKind('campaigns').flatMap(df => df.rows);
+  const orgPosts = fundPostRows.length ? buildOrgPostsData(fundPostRows, campaignRows, allInfluencerRows) : null;
   if (orgPosts) {
     console.log(`\n── Fund post data ──`);
     for (const [n, b] of Object.entries(orgPosts.meta.networks)) console.log(`  ${n}: ${b.posts} posts, ${b.firstDate} → ${b.lastDate}`);
     if (orgPosts.meta.skippedAdPosts) console.log(`  ${orgPosts.meta.skippedAdPosts} Facebook "Ad Post" rows excluded (no organic metrics)`);
+    for (const c of orgPosts.meta.campaigns)
+      console.log(`  Campaign "${c.campaign}": ` + c.editions.map(e => `${e.edition} ${e.posts} posts (Fund ${e.fund}, Heather ${e.heather}; tag ${e.tag}, file ${e.file}, cross-post ${e.copy})`).join('; '));
+    for (const w of orgPosts.meta.campaignWarnings) console.log(`  ⚠ ${w}`);
     const out = `// Auto-generated by build.js — do not edit manually.
 // Built: ${orgPosts.meta.builtAt}
 window.ORG_POSTS_DATA = ${JSON.stringify(orgPosts)};
